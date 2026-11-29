@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- #98: Plätze für Komplikationen in der Sprache des Geräts; app_name bleibt englisch. -->
+    <string name="slot_lane1">Bahn 1 (außen)</string>
+    <string name="slot_lane2">Bahn 2</string>
+    <string name="slot_lane3">Bahn 3</string>
+    <string name="slot_step">Nächster Schritt</string>
+</resources>

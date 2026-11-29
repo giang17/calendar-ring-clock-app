@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Calendar Ring Clock fürs Handy (#94). Kein Netz (seit Phase 4 des Plans …-handykalender.md, Site
+    als Quelle entfernt); die Rechte für das Live Update einer Fahrt folgen mit Phase 4.
+    READ_CALENDAR: die Termine kommen aus dem Kalender des Handys (Plan 2026-11-29 Datenquelle,
+    Phase 2), gefragt wird in der App nach einer Erklärung. READ_SYNC_STATS (ohne Rückfrage): sehen,
+    wann der Abgleich auf Wunsch durch ist.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
+    <!-- Nur für den Knopf „Synchronisieren“ in den Einstellungen: SYNC_EVENTS eines Kalenders
+         einschalten (PhoneCalendarSource.enableSync); gefragt wird erst beim ersten Tippen. -->
+    <uses-permission android:name="android.permission.WRITE_CALENDAR" />
+    <uses-permission android:name="android.permission.READ_SYNC_STATS" />
+
+    <application
+        android:name=".PhoneApplication"
+        android:allowBackup="true"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:label="@string/app_name"
+        android:localeConfig="@xml/locales_config"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.CalendarRingClock">
+
+        <!-- Kurzer Name unter dem Symbol (launcher_name, #100). -->
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:label="@string/launcher_name">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- Bitte der Uhr um einen neuen Stand (Data Layer, Plan Datenquelle Phase 3). -->
+        <service
+            android:name=".PhoneLinkService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.MESSAGE_RECEIVED" />
+                <data
+                    android:host="*"
+                    android:pathPrefix="/calendar/refresh"
+                    android:scheme="wear" />
+            </intent-filter>
+        </service>
+    </application>
+
+</manifest>

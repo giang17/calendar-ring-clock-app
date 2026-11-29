@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Kein eigenes Recht: Seit Phase 4 des Plans …-handykalender.md holt keine App mehr etwas aus dem
+    Netz (die Site als Quelle ist entfernt, INTERNET und ACCESS_NETWORK_STATE mit ihr). Die Termine
+    gehen über den Data Layer der Google Play-Dienste vom Handy zur Uhr; die Rechte für Kalender und
+    Live Update setzt jede App selbst.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" />

@@ -1,0 +1,11 @@
+<resources>
+    <!-- #98: Namen in Auswahllisten der Uhr in der Sprache des Geräts; app_name bleibt englisch. -->
+    <string name="complication_next">Nächster Termin</string>
+    <string name="complication_duty">Dienst: verbleibende Zeit</string>
+    <string name="complication_lane1">Kalenderbahn 1 (außen)</string>
+    <string name="complication_lane2">Kalenderbahn 2</string>
+    <string name="complication_lane3">Kalenderbahn 3</string>
+    <string name="complication_step">Nächster Schritt einer Fahrt</string>
+    <string name="widget_coming_up">Als Nächstes</string>
+    <string name="widget_coming_up_description">Was als Nächstes kommt: Dienst, Fahrt, die nächsten Termine</string>
+</resources>

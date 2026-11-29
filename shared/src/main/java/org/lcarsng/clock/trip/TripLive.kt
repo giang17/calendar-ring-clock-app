@@ -1,0 +1,213 @@
+package org.lcarsng.clock.trip
+
+import android.Manifest
+import android.app.AlarmManager
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.graphics.Color
+import android.os.VibrationAttributes
+import android.os.VibrationEffect
+import android.os.VibratorManager
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
+import org.json.JSONArray
+import org.json.JSONObject
+import org.lcarsng.clock.shared.R
+import org.lcarsng.clock.calendar.CalendarColors
+import org.lcarsng.clock.data.Wall
+import org.lcarsng.clock.data.clockConfig
+import org.lcarsng.clock.face.Clock
+import org.lcarsng.clock.face.ClockTexts
+import org.lcarsng.clock.face.Entry
+import org.lcarsng.clock.face.Segment
+import org.lcarsng.clock.face.Step
+import java.io.File
+
+/**
+ * Live Update während einer Fahrt (Phase 4, #80; Wear OS 7: Live Updates statt Ongoing
+ * Activities, dieselbe API wie am Handy): ab LEAD vor der Abfahrt bis kurz nach der Ankunft
+ * ein laufender, hervorgehobener Hinweis mit dem nächsten Schritt („BUS 607 · 13:26“, dann
+ * „GET OFF 13:42“), der Zeit des nächsten Schritts als kurzem Text und den Etappen als
+ * Fortschrittsbalken (Fußwege grau, Fahrten in der Farbe des Kalenders, Haltestellen als
+ * Punkte). ALERT vor einem Schritt mit alert (Aussteigen) vibriert das Gerät.
+ *
+ * Ein einziger genauer Wecker (USE_EXACT_ALARM) springt von Ereignis zu Ereignis; plan()
+ * speichert die Fahrten der nächsten 24 Stunden in filesDir/trips.json (nach jedem Abruf),
+ * update() zeigt, vibriert und stellt den nächsten Wecker.
+ */
+object TripLive {
+
+    /** So lange vor der Abfahrt erscheint das Live Update. */
+    const val LEAD = 15 * 60L
+
+    /** So lange vor dem Aussteigen vibriert das Gerät. */
+    const val ALERT = 60L
+
+    /** So lange nach der Ankunft bleibt es stehen. */
+    const val TAIL = 120L
+
+    private const val CHANNEL = "trip"
+    private const val NOTIFICATION = 1
+    private const val PREFS = "trip"
+
+    /**
+     * Die Fahrten (Einträge mit Schritten) der nächsten 24 Stunden merken und anzeigen. demo:
+     * eine ausgedachte Fahrt (Debug-Build) in einer eigenen Datei, die der nächste Abruf nicht
+     * überschreibt.
+     */
+    fun plan(context: Context, entries: List<Entry>, now: Long = Wall.now(), demo: Boolean = false) {
+        val trips = entries.filter { it.steps.isNotEmpty() && it.end + TAIL > now && it.start - LEAD < now + 86_400 }
+            .sortedBy { it.start }
+        File(context.filesDir, if (demo) "trips-demo.json" else "trips.json").writeText(JSONArray(trips.map(::toJson)).toString())
+        update(context)
+    }
+
+    /** Zeigen, was gerade gilt, vibrieren, wenn fällig, und den nächsten Wecker stellen. */
+    fun update(context: Context) {
+        val now = Wall.now()
+        val trips = load(context)
+        val manager = NotificationManagerCompat.from(context)
+        val active = trips.firstOrNull { now >= it.start - LEAD && now < it.end + TAIL }
+        if (active == null) {
+            manager.cancel(NOTIFICATION)
+        } else {
+            vibrateIfDue(context, active, now)
+            show(context, active, now)
+        }
+        // Nächstes Ereignis: Beginn eines Live Updates, die Minute nach jedem Schritt (dann
+        // gilt der nächste, wie in der Uhr), jede Erinnerung, Ende.
+        val events = trips.flatMap { trip ->
+            listOf(trip.start - LEAD, trip.end + TAIL) + trip.steps.map { it.at - Math.floorMod(it.at, 60L) + 60 } +
+                trip.steps.filter { it.alert }.map { it.at - ALERT }
+        }.filter { it > now }
+        schedule(context, events.minOrNull())
+    }
+
+    private fun vibrateIfDue(context: Context, trip: Entry, now: Long) {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val due = trip.steps.filter { it.alert && now >= it.at - ALERT && now < it.at + 60 }
+        due.forEach { step ->
+            val key = "alert:${trip.start}:${step.at}"
+            if (prefs.getBoolean(key, false)) return@forEach
+            prefs.edit().putBoolean(key, true).apply()
+            val vibrator = (context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as VibratorManager).defaultVibrator
+            // Als Wecker: im Hintergrund nimmt das System nur Vibrationen mit erklärtem Zweck an
+            // (sonst „ignored_background“, gemessen im Emulator 26.11.2026), und die
+            // Erinnerung ans Aussteigen soll auch bei „Bitte nicht stören“ kommen.
+            vibrator.vibrate(
+                VibrationEffect.createWaveform(longArrayOf(0, 400, 200, 400, 200, 700), -1),
+                VibrationAttributes.createForUsage(VibrationAttributes.USAGE_ALARM),
+            )
+        }
+    }
+
+    private fun show(context: Context, trip: Entry, now: Long) {
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
+        val notifications = context.getSystemService(NotificationManager::class.java)
+        // Immer anlegen: bei einem bestehenden Kanal ändert das nur Name und Beschreibung, so
+        // folgen sie der Sprache des Geräts (#98); Ton und Vibration bleiben, wie sie sind.
+        val texts = ClockTexts.of()
+        notifications.createNotificationChannel(
+            NotificationChannel(CHANNEL, texts.tripsChannel, NotificationManager.IMPORTANCE_DEFAULT).apply {
+                description = texts.tripsChannelDescription
+                setSound(null, null)
+                enableVibration(false)
+            },
+        )
+        // Wie die Uhr (Clock.centre, Web-Uhr): ein Schritt gilt die ganze Minute, zu der er
+        // fällig ist („GET OFF 21:03“ bis 21:03:59), danach der nächste.
+        val steps = trip.steps.sortedBy { it.at }
+        val minute = now - Math.floorMod(now, 60L)
+        val step = steps.firstOrNull { it.at >= minute } ?: steps.last()
+        val total = (trip.end - trip.start).toInt().coerceAtLeast(1)
+        val color = CalendarColors.marks[trip.mark]?.toInt() ?: Color.WHITE
+        val style = NotificationCompat.ProgressStyle()
+            .setStyledByProgress(true)
+            .setProgressSegments(
+                trip.segments.filter { it.end > it.start }.map { s ->
+                    NotificationCompat.ProgressStyle.Segment((s.end - s.start).toInt())
+                        .setColor(if (s.dotted) Color.GRAY else color)
+                }.ifEmpty { listOf(NotificationCompat.ProgressStyle.Segment(total).setColor(color)) },
+            )
+            .setProgressPoints(
+                trip.segments.filter { !it.dotted }.flatMap { listOf(it.start, it.end) }.distinct()
+                    .filter { it > trip.start && it < trip.end }
+                    .map { NotificationCompat.ProgressStyle.Point((it - trip.start).toInt()).setColor(color) },
+            )
+            .setProgress((now - trip.start).toInt().coerceIn(0, total))
+        val open = PendingIntent.getActivity(
+            context, 0,
+            Intent(context, context.clockConfig.activity).putExtra("view", 1).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        val notification = NotificationCompat.Builder(context, CHANNEL)
+            .setSmallIcon(R.drawable.ic_trip)
+            .setContentTitle(step.text)
+            .setContentText(step.sub.ifEmpty { trip.title })
+            .setShortCriticalText(Clock.hhmm(step.at))
+            .setStyle(style)
+            .setOngoing(true)
+            .setRequestPromotedOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setCategory(NotificationCompat.CATEGORY_NAVIGATION)
+            .setContentIntent(open)
+            .setWhen(Wall.toMillis(step.at))
+            .setShowWhen(true)
+            .build()
+        NotificationManagerCompat.from(context).notify(NOTIFICATION, notification)
+    }
+
+    private fun schedule(context: Context, wall: Long?) {
+        val alarms = context.getSystemService(AlarmManager::class.java)
+        val intent = PendingIntent.getBroadcast(
+            context, 0, Intent(context, TripAlarmReceiver::class.java),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        alarms.cancel(intent)
+        if (wall == null) return
+        val at = Wall.toMillis(wall)
+        if (alarms.canScheduleExactAlarms()) {
+            alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, intent)
+        } else {
+            alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, intent)
+        }
+    }
+
+    private fun toJson(e: Entry) = JSONObject()
+        .put("start", e.start).put("end", e.end).put("mark", e.mark).put("title", e.title)
+        .put("segments", JSONArray(e.segments.map { JSONArray().put(it.start).put(it.end).put(it.dotted) }))
+        .put("steps", JSONArray(e.steps.map { JSONArray().put(it.at).put(it.text).put(it.sub).put(it.alert) }))
+
+    private fun load(context: Context): List<Entry> =
+        listOf("trips.json", "trips-demo.json").flatMap { load(File(context.filesDir, it)) }.sortedBy { it.start }
+
+    private fun load(file: File): List<Entry> {
+        if (!file.exists()) return emptyList()
+        return runCatching {
+            val list = JSONArray(file.readText())
+            (0 until list.length()).map { i ->
+                val o = list.getJSONObject(i)
+                val segments = o.getJSONArray("segments")
+                val steps = o.getJSONArray("steps")
+                Entry(
+                    start = o.getLong("start"), end = o.getLong("end"), mark = o.optString("mark"), title = o.optString("title"),
+                    segments = (0 until segments.length()).map { j -> segments.getJSONArray(j).let { Segment(it.getLong(0), it.getLong(1), it.getBoolean(2)) } },
+                    steps = (0 until steps.length()).map { j -> steps.getJSONArray(j).let { Step(it.getLong(0), it.getString(1), it.getString(2), it.getBoolean(3)) } },
+                )
+            }
+        }.getOrDefault(emptyList())
+    }
+}
+
+/** Der Wecker der Fahrten: zeigt den Stand und stellt den nächsten. */
+class TripAlarmReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        TripLive.update(context)
+    }
+}

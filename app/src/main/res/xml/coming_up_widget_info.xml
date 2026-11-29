@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Widget „Coming up“ (#93): groß mit allem, klein nur zwei Zeilen. -->
+<wearwidget-provider
+    label="@string/widget_coming_up"
+    description="@string/widget_coming_up_description"
+    icon="@mipmap/ic_launcher"
+    preferredType="LARGE">
+    <container type="SMALL" previewImage="@drawable/coming_up_preview" />
+    <container type="LARGE" previewImage="@drawable/coming_up_preview" />
+</wearwidget-provider>

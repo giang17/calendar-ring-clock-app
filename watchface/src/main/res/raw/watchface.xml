@@ -1,0 +1,211 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Erzeugt von watchface/tools/watchface.py — nicht von Hand ändern. -->
+<WatchFace width="470" height="470" clipShape="CIRCLE">
+  <Metadata key="CLOCK_TYPE" value="ANALOG"/>
+  <Metadata key="PREVIEW_TIME" value="17:20:00"/>
+  <Scene backgroundColor="#FF000000">
+    <PartDraw x="0" y="0" width="470" height="470" name="Background">
+      <Variant mode="AMBIENT" target="alpha" value="0"/>
+      <Rectangle x="0" y="0" width="470" height="470"><Fill color="#FF07253F"/></Rectangle>
+    </PartDraw>
+    <PartDraw x="0" y="0" width="470" height="470" name="Dial">
+      <Variant mode="AMBIENT" target="alpha" value="153"/>
+      <Line startX="235" startY="40" endX="235" endY="30"><Stroke color="#E6A7D4FF" thickness="2.5" cap="ROUND"/></Line>
+      <Line startX="332.5" startY="66.13" endX="335" endY="61.79"><Stroke color="#66A7D4FF" thickness="1.2" cap="ROUND"/></Line>
+      <Line startX="403.87" startY="137.5" endX="408.21" endY="135"><Stroke color="#66A7D4FF" thickness="1.2" cap="ROUND"/></Line>
+      <Line startX="430" startY="235" endX="440" endY="235"><Stroke color="#E6A7D4FF" thickness="2.5" cap="ROUND"/></Line>
+      <Line startX="403.87" startY="332.5" endX="408.21" endY="335"><Stroke color="#66A7D4FF" thickness="1.2" cap="ROUND"/></Line>
+      <Line startX="332.5" startY="403.87" endX="335" endY="408.21"><Stroke color="#66A7D4FF" thickness="1.2" cap="ROUND"/></Line>
+      <Line startX="235" startY="430" endX="235" endY="440"><Stroke color="#E6A7D4FF" thickness="2.5" cap="ROUND"/></Line>
+      <Line startX="137.5" startY="403.87" endX="135" endY="408.21"><Stroke color="#66A7D4FF" thickness="1.2" cap="ROUND"/></Line>
+      <Line startX="66.13" startY="332.5" endX="61.79" endY="335"><Stroke color="#66A7D4FF" thickness="1.2" cap="ROUND"/></Line>
+      <Line startX="40" startY="235" endX="30" endY="235"><Stroke color="#E6A7D4FF" thickness="2.5" cap="ROUND"/></Line>
+      <Line startX="66.13" startY="137.5" endX="61.79" endY="135"><Stroke color="#66A7D4FF" thickness="1.2" cap="ROUND"/></Line>
+      <Line startX="137.5" startY="66.13" endX="135" endY="61.79"><Stroke color="#66A7D4FF" thickness="1.2" cap="ROUND"/></Line>
+    </PartDraw>
+    <PartText x="205" y="-3" width="60" height="36" name="Numeral12">
+      <Variant mode="AMBIENT" target="alpha" value="153"/>
+      <Text align="CENTER">
+        <Font family="antonio" size="28" color="#FFA7D4FF"><Template>%s<Parameter expression="[HOUR_0_23] &lt; 12 ? &quot;12&quot; : &quot;24&quot;"/></Template></Font>
+      </Text>
+    </PartText>
+    <PartText x="425" y="217" width="60" height="36" name="Numeral3">
+      <Variant mode="AMBIENT" target="alpha" value="153"/>
+      <Text align="CENTER">
+        <Font family="antonio" size="28" color="#FFA7D4FF"><Template>%s<Parameter expression="[HOUR_0_23] &lt; 12 ? &quot;3&quot; : &quot;15&quot;"/></Template></Font>
+      </Text>
+    </PartText>
+    <PartText x="205" y="437" width="60" height="36" name="Numeral6">
+      <Variant mode="AMBIENT" target="alpha" value="153"/>
+      <Text align="CENTER">
+        <Font family="antonio" size="28" color="#FFA7D4FF"><Template>%s<Parameter expression="[HOUR_0_23] &lt; 12 ? &quot;6&quot; : &quot;18&quot;"/></Template></Font>
+      </Text>
+    </PartText>
+    <PartText x="-15" y="217" width="60" height="36" name="Numeral9">
+      <Variant mode="AMBIENT" target="alpha" value="153"/>
+      <Text align="CENTER">
+        <Font family="antonio" size="28" color="#FFA7D4FF"><Template>%s<Parameter expression="[HOUR_0_23] &lt; 12 ? &quot;9&quot; : &quot;21&quot;"/></Template></Font>
+      </Text>
+    </PartText>
+    <ComplicationSlot x="0" y="0" width="470" height="470" slotId="1" name="Lane1" displayName="@string/slot_lane1" supportedTypes="WEIGHTED_ELEMENTS EMPTY" isCustomizable="TRUE">
+      <BoundingArc centerX="235" centerY="235" width="392" height="392" thickness="12" startAngle="0" endAngle="359.9"/>
+      <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="EMPTY" primaryProvider="org.lcarsng.clock/org.lcarsng.clock.complication.Lane1ComplicationService" primaryProviderType="WEIGHTED_ELEMENTS"/>
+      <Complication type="WEIGHTED_ELEMENTS">
+        <PartDraw x="0" y="0" width="470" height="470" name="Lane1Arc">
+          <Variant mode="AMBIENT" target="alpha" value="140"/>
+          <Arc centerX="235" centerY="235" width="380" height="380" startAngle="0" endAngle="359.9">
+            <WeightedStroke colors="[COMPLICATION.WEIGHTED_ELEMENTS_COLORS]" weights="[COMPLICATION.WEIGHTED_ELEMENTS_WEIGHTS]" thickness="6" discreteGap="0" interpolate="false" cap="ROUND"/>
+          </Arc>
+        </PartDraw>
+      </Complication>
+      <Complication type="EMPTY"/>
+    </ComplicationSlot>
+    <ComplicationSlot x="0" y="0" width="470" height="470" slotId="2" name="Lane2" displayName="@string/slot_lane2" supportedTypes="WEIGHTED_ELEMENTS EMPTY" isCustomizable="TRUE">
+      <BoundingArc centerX="235" centerY="235" width="364" height="364" thickness="12" startAngle="0" endAngle="359.9"/>
+      <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="EMPTY" primaryProvider="org.lcarsng.clock/org.lcarsng.clock.complication.Lane2ComplicationService" primaryProviderType="WEIGHTED_ELEMENTS"/>
+      <Complication type="WEIGHTED_ELEMENTS">
+        <PartDraw x="0" y="0" width="470" height="470" name="Lane2Arc">
+          <Variant mode="AMBIENT" target="alpha" value="140"/>
+          <Arc centerX="235" centerY="235" width="352" height="352" startAngle="0" endAngle="359.9">
+            <WeightedStroke colors="[COMPLICATION.WEIGHTED_ELEMENTS_COLORS]" weights="[COMPLICATION.WEIGHTED_ELEMENTS_WEIGHTS]" thickness="6" discreteGap="0" interpolate="false" cap="ROUND"/>
+          </Arc>
+        </PartDraw>
+      </Complication>
+      <Complication type="EMPTY"/>
+    </ComplicationSlot>
+    <ComplicationSlot x="0" y="0" width="470" height="470" slotId="3" name="Lane3" displayName="@string/slot_lane3" supportedTypes="WEIGHTED_ELEMENTS EMPTY" isCustomizable="TRUE">
+      <BoundingArc centerX="235" centerY="235" width="336" height="336" thickness="12" startAngle="0" endAngle="359.9"/>
+      <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="EMPTY" primaryProvider="org.lcarsng.clock/org.lcarsng.clock.complication.Lane3ComplicationService" primaryProviderType="WEIGHTED_ELEMENTS"/>
+      <Complication type="WEIGHTED_ELEMENTS">
+        <PartDraw x="0" y="0" width="470" height="470" name="Lane3Arc">
+          <Variant mode="AMBIENT" target="alpha" value="140"/>
+          <Arc centerX="235" centerY="235" width="324" height="324" startAngle="0" endAngle="359.9">
+            <WeightedStroke colors="[COMPLICATION.WEIGHTED_ELEMENTS_COLORS]" weights="[COMPLICATION.WEIGHTED_ELEMENTS_WEIGHTS]" thickness="6" discreteGap="0" interpolate="false" cap="ROUND"/>
+          </Arc>
+        </PartDraw>
+      </Complication>
+      <Complication type="EMPTY"/>
+    </ComplicationSlot>
+    <PartDraw x="0" y="0" width="470" height="470" name="Past">
+      <Variant mode="AMBIENT" target="alpha" value="0"/>
+      <Arc centerX="235" centerY="235" width="352" height="352" startAngle="0" endAngle="0">
+        <Transform target="endAngle" value="[HOUR_0_11_MINUTE] * 30"/>
+        <Stroke color="#9907253F" thickness="36" cap="BUTT"/>
+      </Arc>
+    </PartDraw>
+    <PartDraw x="0" y="0" width="470" height="470" name="Circle">
+      <Variant mode="AMBIENT" target="alpha" value="153"/>
+      <Ellipse x="45" y="45" width="380" height="380"><Stroke color="#2EA7D4FF" thickness="1"/></Ellipse>
+    </PartDraw>
+    <Condition>
+      <Expressions>
+        <Expression name="zh"><![CDATA[[DAY_OF_WEEK_S] == "周一" || [DAY_OF_WEEK_S] == "周二" || [DAY_OF_WEEK_S] == "周三" || [DAY_OF_WEEK_S] == "周四" || [DAY_OF_WEEK_S] == "周五" || [DAY_OF_WEEK_S] == "周六" || [DAY_OF_WEEK_S] == "周日" || [DAY_OF_WEEK_S] == "週一" || [DAY_OF_WEEK_S] == "週二" || [DAY_OF_WEEK_S] == "週三" || [DAY_OF_WEEK_S] == "週四" || [DAY_OF_WEEK_S] == "週五" || [DAY_OF_WEEK_S] == "週六" || [DAY_OF_WEEK_S] == "週日"]]></Expression>
+        <Expression name="ja"><![CDATA[[DAY_OF_WEEK_S] == "月" || [DAY_OF_WEEK_S] == "火" || [DAY_OF_WEEK_S] == "水" || [DAY_OF_WEEK_S] == "木" || [DAY_OF_WEEK_S] == "金" || [DAY_OF_WEEK_S] == "土" || [DAY_OF_WEEK_S] == "日"]]></Expression>
+      </Expressions>
+      <Compare expression="zh">
+    <PartDraw x="0" y="0" width="470" height="470" name="DateBoxZH">
+      <Variant mode="AMBIENT" target="alpha" value="0"/>
+      <RoundRectangle x="266.65" y="215.68" width="126.7" height="38.63" cornerRadiusX="8" cornerRadiusY="8"><Fill color="#B307253F"/></RoundRectangle>
+    </PartDraw>
+      </Compare>
+      <Compare expression="ja">
+    <PartDraw x="0" y="0" width="470" height="470" name="DateBoxJA">
+      <Variant mode="AMBIENT" target="alpha" value="0"/>
+      <RoundRectangle x="275.4" y="215.68" width="109.2" height="38.63" cornerRadiusX="8" cornerRadiusY="8"><Fill color="#B307253F"/></RoundRectangle>
+    </PartDraw>
+      </Compare>
+      <Default>
+    <PartDraw x="0" y="0" width="470" height="470" name="DateBox">
+      <Variant mode="AMBIENT" target="alpha" value="0"/>
+      <RoundRectangle x="285.69" y="215.68" width="88.61" height="38.63" cornerRadiusX="8" cornerRadiusY="8"><Fill color="#B307253F"/></RoundRectangle>
+    </PartDraw>
+      </Default>
+    </Condition>
+    <PartDraw x="165" y="165" width="140" height="140" name="TapCentre">
+      <Ellipse x="0" y="0" width="140" height="140"><Fill color="#01000000"/></Ellipse>
+      <Launch target="org.lcarsng.clock/org.lcarsng.clock.presentation.MainActivity"/>
+    </PartDraw>
+    <PartDraw x="0" y="0" width="470" height="470" pivotX="0.5" pivotY="0.5" name="Hand">
+      <Variant mode="AMBIENT" target="alpha" value="204"/>
+      <Transform target="angle" value="[HOUR_0_11_MINUTE] * 30"/>
+      <Line startX="235" startY="235" endX="235" endY="41"><Stroke color="#FFFF3B4F" thickness="2" cap="ROUND"/></Line>
+      <Ellipse x="231" y="231" width="8" height="8"><Fill color="#FFFF3B4F"/></Ellipse>
+    </PartDraw>
+    <PartDraw x="0" y="0" width="470" height="470" name="Frames">
+      <Variant mode="AMBIENT" target="alpha" value="0"/>
+      <RoundRectangle x="193.64" y="148.83" width="82.73" height="45.89" cornerRadiusX="8" cornerRadiusY="8"><Stroke color="#2EA7D4FF" thickness="1"/></RoundRectangle>
+    </PartDraw>
+    <PartText x="202" y="152" width="67" height="40" name="Time">
+      <Variant mode="AMBIENT" target="alpha" value="153"/>
+      <Launch target="org.lcarsng.clock/org.lcarsng.clock.presentation.MainActivity"/>
+      <Text align="CENTER">
+        <Font family="antonio" size="30.8" color="#FFA7D4FF"><Template>%s:%s<Parameter expression="[HOUR_0_23_Z]"/><Parameter expression="[MINUTE_Z]"/></Template></Font>
+      </Text>
+    </PartText>
+    <Condition>
+      <Expressions>
+        <Expression name="zh"><![CDATA[[DAY_OF_WEEK_S] == "周一" || [DAY_OF_WEEK_S] == "周二" || [DAY_OF_WEEK_S] == "周三" || [DAY_OF_WEEK_S] == "周四" || [DAY_OF_WEEK_S] == "周五" || [DAY_OF_WEEK_S] == "周六" || [DAY_OF_WEEK_S] == "周日" || [DAY_OF_WEEK_S] == "週一" || [DAY_OF_WEEK_S] == "週二" || [DAY_OF_WEEK_S] == "週三" || [DAY_OF_WEEK_S] == "週四" || [DAY_OF_WEEK_S] == "週五" || [DAY_OF_WEEK_S] == "週六" || [DAY_OF_WEEK_S] == "週日"]]></Expression>
+        <Expression name="ja"><![CDATA[[DAY_OF_WEEK_S] == "月" || [DAY_OF_WEEK_S] == "火" || [DAY_OF_WEEK_S] == "水" || [DAY_OF_WEEK_S] == "木" || [DAY_OF_WEEK_S] == "金" || [DAY_OF_WEEK_S] == "土" || [DAY_OF_WEEK_S] == "日"]]></Expression>
+      </Expressions>
+      <Compare expression="zh">
+    <PartDraw x="0" y="0" width="470" height="470" name="DateFrameZH">
+      <Variant mode="AMBIENT" target="alpha" value="0"/>
+      <RoundRectangle x="266.65" y="215.68" width="126.7" height="38.63" cornerRadiusX="8" cornerRadiusY="8"><Stroke color="#2EA7D4FF" thickness="1"/></RoundRectangle>
+    </PartDraw>
+    <PartText x="275" y="219" width="111" height="33" name="DateZH">
+      <Variant mode="AMBIENT" target="alpha" value="178"/>
+      <Text align="CENTER">
+        <Font family="antonio" size="25.2" color="#FFFEFEFE"><Template>%s日 %s<Parameter expression="[DAY]"/><Parameter expression="[DAY_OF_WEEK_S]"/></Template></Font>
+      </Text>
+    </PartText>
+      </Compare>
+      <Compare expression="ja">
+    <PartDraw x="0" y="0" width="470" height="470" name="DateFrameJA">
+      <Variant mode="AMBIENT" target="alpha" value="0"/>
+      <RoundRectangle x="275.4" y="215.68" width="109.2" height="38.63" cornerRadiusX="8" cornerRadiusY="8"><Stroke color="#2EA7D4FF" thickness="1"/></RoundRectangle>
+    </PartDraw>
+    <PartText x="283" y="219" width="93" height="33" name="DateJA">
+      <Variant mode="AMBIENT" target="alpha" value="178"/>
+      <Text align="CENTER">
+        <Font family="antonio" size="25.2" color="#FFFEFEFE"><Template>%s日(%s)<Parameter expression="[DAY]"/><Parameter expression="[DAY_OF_WEEK_S]"/></Template></Font>
+      </Text>
+    </PartText>
+      </Compare>
+      <Default>
+    <PartDraw x="0" y="0" width="470" height="470" name="DateFrame">
+      <Variant mode="AMBIENT" target="alpha" value="0"/>
+      <RoundRectangle x="285.69" y="215.68" width="88.61" height="38.63" cornerRadiusX="8" cornerRadiusY="8"><Stroke color="#2EA7D4FF" thickness="1"/></RoundRectangle>
+    </PartDraw>
+    <PartText x="294" y="219" width="73" height="33" name="Date">
+      <Variant mode="AMBIENT" target="alpha" value="178"/>
+      <Text align="CENTER">
+        <Font family="antonio" size="25.2" color="#FFFEFEFE"><Upper><Template>%s %s<Parameter expression="subText([DAY_OF_WEEK_S], textLength([DAY_OF_WEEK_S]) - 1, textLength([DAY_OF_WEEK_S])) == &quot;.&quot; ? subText([DAY_OF_WEEK_S], 0, textLength([DAY_OF_WEEK_S]) - 1) : [DAY_OF_WEEK_S]"/><Parameter expression="[DAY]"/></Template></Upper></Font>
+      </Text>
+    </PartText>
+      </Default>
+    </Condition>
+    <ComplicationSlot x="133" y="275" width="204" height="62" slotId="4" name="Step" displayName="@string/slot_step" supportedTypes="LONG_TEXT EMPTY" isCustomizable="TRUE">
+      <BoundingBox x="0" y="0" width="204" height="62"/>
+      <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="EMPTY" primaryProvider="org.lcarsng.clock/org.lcarsng.clock.complication.NextStepComplicationService" primaryProviderType="LONG_TEXT"/>
+      <Complication type="LONG_TEXT">
+        <PartDraw x="0" y="0" width="204" height="62" name="StepFrame">
+          <Variant mode="AMBIENT" target="alpha" value="0"/>
+          <RoundRectangle x="0.5" y="0.5" width="203" height="61.42" cornerRadiusX="8" cornerRadiusY="8"><Stroke color="#2EA7D4FF" thickness="1"/></RoundRectangle>
+        </PartDraw>
+        <PartText x="12" y="3" width="180" height="29" name="StepText">
+          <Variant mode="AMBIENT" target="alpha" value="153"/>
+          <Text align="CENTER" ellipsis="TRUE">
+            <Font family="antonio" size="22.4" color="#FFA7D4FF"><Template>%s<Parameter expression="[COMPLICATION.TEXT]"/></Template></Font>
+          </Text>
+        </PartText>
+        <PartText x="12" y="36" width="180" height="24" name="StepSub">
+          <Variant mode="AMBIENT" target="alpha" value="178"/>
+          <Text align="CENTER" ellipsis="TRUE">
+            <Font family="antonio" size="18.2" color="#BFFEFEFE"><Template>%s<Parameter expression="[COMPLICATION.TITLE]"/></Template></Font>
+          </Text>
+        </PartText>
+      </Complication>
+      <Complication type="EMPTY"/>
+    </ComplicationSlot>
+  </Scene>
+</WatchFace>

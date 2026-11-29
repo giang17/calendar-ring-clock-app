@@ -1,0 +1,11 @@
+<resources>
+    <!-- #98: Namen in Auswahllisten der Uhr in der Sprache des Geräts (29.11.2026); app_name bleibt englisch. -->
+    <string name="complication_next">次の予定</string>
+    <string name="complication_duty">勤務：残り時間</string>
+    <string name="complication_lane1">カレンダーレーン 1（外側）</string>
+    <string name="complication_lane2">カレンダーレーン 2</string>
+    <string name="complication_lane3">カレンダーレーン 3</string>
+    <string name="complication_step">移動の次のステップ</string>
+    <string name="widget_coming_up">これから</string>
+    <string name="widget_coming_up_description">これからの予定：勤務、移動、次の予定</string>
+</resources>

@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Symbol der App Calendar Ring Clock (Uhr und Handy, giang17/drupal-workspace#94): das
+    24-h-Zifferblatt mit einem Dienst (Gold, bis 13 Uhr), einem Termin (Blau, 16 bis 20 Uhr) und dem
+    Zeiger um 13:20, in den Farben der Uhr. Alles innerhalb der sicheren Zone des adaptiven Symbols
+    (Kreis r 33 um 54,54; Striche bis r 29,5). Grund: ic_launcher_background (Kartenfläche).
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:pathData="M54,30 A24,24 0 1 1 54,78 A24,24 0 1 1 54,30"
+        android:strokeColor="#A7D4FF"
+        android:strokeWidth="1.1"
+        android:strokeLineCap="round"
+        android:strokeAlpha="0.35" />
+    <path
+        android:pathData="M54.0,27.5 L54.0,24.5"
+        android:strokeColor="#A7D4FF"
+        android:strokeWidth="2.2"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M80.5,54.0 L83.5,54.0"
+        android:strokeColor="#A7D4FF"
+        android:strokeWidth="2.2"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M54.0,80.5 L54.0,83.5"
+        android:strokeColor="#A7D4FF"
+        android:strokeWidth="2.2"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M27.5,54.0 L24.5,54.0"
+        android:strokeColor="#A7D4FF"
+        android:strokeWidth="2.2"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M54.0,30.0 A24,24 0 1 1 47.79,77.18"
+        android:strokeColor="#A6843F"
+        android:strokeWidth="3.8"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M38.84,62.75 A17.5,17.5 0 0 1 38.84,45.25"
+        android:strokeColor="#4BB0FF"
+        android:strokeWidth="3.8"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M35.64,62.75 a3.2,3.2 0 1 0 6.4,0 a3.2,3.2 0 1 0 -6.4,0"
+        android:fillColor="#4BB0FF" />
+    <path
+        android:pathData="M54,54 L45.45,77.49"
+        android:strokeColor="#FF3B4F"
+        android:strokeWidth="2.0"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M51.1,54 a2.9,2.9 0 1 0 5.8,0 a2.9,2.9 0 1 0 -5.8,0"
+        android:fillColor="#FF3B4F" />
+</vector>

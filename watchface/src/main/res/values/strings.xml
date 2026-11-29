@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">Calendar Ring Clock</string>
+    <string name="slot_lane1">Lane 1 (outer)</string>
+    <string name="slot_lane2">Lane 2</string>
+    <string name="slot_lane3">Lane 3</string>
+    <string name="slot_step">Next step</string>
+</resources>

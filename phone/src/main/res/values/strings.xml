@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name" translatable="false">Calendar Ring Clock</string>
+    <!-- Name unter dem Symbol im Launcher: der volle Name wird dort gekürzt („Calendar Rin…“);
+         Entscheidung des Users 29.11.2026 (giang17/drupal-workspace#100). Einstellungen und Store
+         behalten app_name. -->
+    <string name="launcher_name" translatable="false">Calendar Ring</string>
+</resources>

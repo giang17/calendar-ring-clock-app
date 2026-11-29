@@ -1,0 +1,34 @@
+// Gemeinsam für Uhr (app) und Handy (phone), giang17/drupal-workspace#94: Termine der Site
+// holen und zwischenspeichern (ClockRepository, RefreshWorker), Wanduhrzeit (Wall), Live
+// Update einer Fahrt (TripLive). Was je App verschieden ist — Adresse, Schlüssel, Kennung,
+// Activity, was nach einem Abruf noch geschieht —, liefert ihre Application (ClockHost).
+plugins {
+    alias(libs.plugins.android.library)
+}
+
+android {
+    namespace = "org.lcarsng.clock.shared"
+    compileSdk {
+        // 37.2: die Compose-Bibliotheken ab BOM 2026.11 verlangen mindestens 37.1.
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
+    defaultConfig {
+        minSdk = 36
+    }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_11
+        targetCompatibility = JavaVersion.VERSION_11
+    }
+}
+
+dependencies {
+    // ClockState trägt DeviceData, TripLive arbeitet mit Entry: beide Apps sehen die Typen.
+    api(project(":clockface"))
+    api(project(":calendar"))
+    api(libs.work.runtime.ktx)
+    implementation(libs.core.ktx)
+    // Handy → Uhr über den Data Layer (WatchLink; Plan Datenquelle, Phase 3).
+    api(libs.play.services.wearable)
+}

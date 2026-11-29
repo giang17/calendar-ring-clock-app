@@ -1,0 +1,4 @@
+<resources>
+    <!-- lcars-card-bg des Themes, wie CardBackground im Kern (clockface). -->
+    <color name="card_bg">#FF07253F</color>
+</resources>

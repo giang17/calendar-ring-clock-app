@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Widget „Coming up“ erst ab Wear OS 7 (API 37): Wear OS 6 bindet den Dienst als alte
+         Kachel, und Glance Wear 1.0.0-alpha23 beantwortet dort kein onTileRequest — die Kachel
+         bliebe schwarz (Emulator Wear_OS_6_Large_Round, 29.11.2026, #4). -->
+    <bool name="coming_up_widget_enabled">false</bool>
+</resources>

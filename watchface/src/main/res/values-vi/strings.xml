@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- #98: Plätze für Komplikationen in der Sprache des Geräts; app_name bleibt englisch. -->
+    <string name="slot_lane1">Làn 1 (ngoài cùng)</string>
+    <string name="slot_lane2">Làn 2</string>
+    <string name="slot_lane3">Làn 3</string>
+    <string name="slot_step">Bước tiếp theo</string>
+</resources>

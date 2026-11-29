@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- #98: Plätze für Komplikationen in der Sprache des Geräts, Kurzzeichen (29.11.2026); app_name bleibt englisch. -->
+    <string name="slot_lane1">轨道 1（最外）</string>
+    <string name="slot_lane2">轨道 2</string>
+    <string name="slot_lane3">轨道 3</string>
+    <string name="slot_step">下一步</string>
+</resources>

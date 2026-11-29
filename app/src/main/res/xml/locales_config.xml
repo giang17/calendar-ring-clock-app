@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sprachen der App (ClockTexts, #98; zh und ja seit 29.11.2026): erscheinen in den Einstellungen
+     des Systems unter „App-Sprachen“. zh steht für Kurzzeichen, auch auf Geräten mit Langzeichen. -->
+<locale-config xmlns:android="http://schemas.android.com/apk/res/android">
+    <locale android:name="en" />
+    <locale android:name="de" />
+    <locale android:name="vi" />
+    <locale android:name="zh-Hans" />
+    <locale android:name="ja" />
+</locale-config>
