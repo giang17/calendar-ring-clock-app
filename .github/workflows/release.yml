@@ -31,6 +31,10 @@ on:
         description: Commit of main to build (empty = branch head)
         required: false
         default: ''
+      notes:
+        description: What is new (Markdown, shown above the technical part; empty = none)
+        required: false
+        default: ''
       publish:
         description: Publish as a GitHub release (otherwise build and test only)
         type: boolean
@@ -109,6 +113,7 @@ jobs:
           SIGNED: ${{ steps.key.outputs.signed }}
           VERSION: ${{ inputs.version }}
           CODE: ${{ steps.ver.outputs.code }}
+          NOTES: ${{ inputs.notes }}
         run: |
           set -euo pipefail
           mkdir dist
@@ -128,7 +133,10 @@ jobs:
             cert=$(cat dist/certs.txt)
             rm dist/certs.txt
           fi
-          cat > "dist/$NAME.notes.md" <<EOF
+          # What is new first (from the input, through the environment, never into the script).
+          : > "dist/$NAME.notes.md"
+          if [[ -n "$NOTES" ]]; then printf '%s\n\n---\n\n' "$NOTES" >> "dist/$NAME.notes.md"; fi
+          cat >> "dist/$NAME.notes.md" <<EOF
           Built by the public workflow \`.github/workflows/release.yml\` from commit \`$SHA\` of \`main\`
           (versionCode $CODE). Nothing in this release is uploaded by hand.
 
