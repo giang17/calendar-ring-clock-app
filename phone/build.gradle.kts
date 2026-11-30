@@ -7,12 +7,26 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+// Release signing (.github/workflows/release.yml): only when the key comes in through the
+// environment, otherwise release builds stay unsigned. Phone app and watch app must share the key,
+// or they cannot find each other in the Data Layer and updates fail.
+val releaseKeystore: String? = System.getenv("CRC_KEYSTORE")?.takeIf { it.isNotEmpty() }
+
 android {
     namespace = "org.lcarsng.clock.phone"
     compileSdk {
         // 37.2: die Compose-Bibliotheken ab BOM 2026.11 verlangen mindestens 37.1.
         version = release(37) {
             minorApiLevel = 2
+        }
+    }
+
+    signingConfigs {
+        if (releaseKeystore != null) create("release") {
+            storeFile = file(releaseKeystore)
+            storePassword = System.getenv("CRC_KEYSTORE_PASSWORD")
+            keyAlias = System.getenv("CRC_KEY_ALIAS")
+            keyPassword = System.getenv("CRC_KEY_PASSWORD")
         }
     }
 
@@ -23,12 +37,14 @@ android {
         // Android 16: Live Updates (Phase 4) gibt es erst ab hier; das Handy des Users hat 16.
         minSdk = 36
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1"
+        // The release workflow sets both (-PversionCode, -PversionName) for all three apps.
+        versionCode = (findProperty("versionCode") as String?)?.toInt() ?: 1
+        versionName = (findProperty("versionName") as String?) ?: "0.1"
     }
 
     buildTypes {
         release {
+            if (releaseKeystore != null) signingConfig = signingConfigs.getByName("release")
             optimization {
                 enable = true
                 packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")

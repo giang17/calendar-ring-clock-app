@@ -88,6 +88,29 @@ not sync yet.
 - To build: **Android Studio** 2026.2 or later with its bundled JDK, Android SDK with platform 37.
   Gradle wants a Java 25 toolchain for its daemon and downloads one if needed.
 
+## Install from a release
+
+Download the APKs from the [latest release](https://github.com/giang17/calendar-ring-clock-app/releases/latest):
+
+| File | Install on |
+|---|---|
+| `calendar-ring-clock-<version>-phone.apk` | phone |
+| `calendar-ring-clock-<version>-watch.apk` | watch |
+| `calendar-ring-clock-<version>-watchface.apk` | watch (optional) |
+
+**Phone:** open the APK on the phone and allow the installation, or use
+`adb install -r calendar-ring-clock-<version>-phone.apk`. To get updates automatically, add this
+repository to [Obtainium](https://github.com/ImranR98/Obtainium).
+
+**Watch:** Wear OS has no installer for APK files. Install the watch app (and the watch face) with
+`adb` over Wi-Fi as described in [Install your own build](#install-your-own-build), or with an app on the
+phone that installs APKs on a Wear OS watch.
+
+Phone app and watch app must come from the **same source** (both from releases, or both built by
+you): they need the same signature to talk to each other. To switch, uninstall both first.
+Every release lists the SHA-256 of its signing certificate and can be verified with
+`sha256sum -c` and `gh attestation verify`.
+
 ## Build
 
 ```bash
@@ -110,7 +133,7 @@ Tests of the core modules: `./gradlew :clockface:testDebugUnitTest :calendar:tes
 and watch only talk to each other through the Data Layer if both apps have the same package name and
 the same signature. For a release build, create your own keystore and sign both apps with it.
 
-## Install
+## Install your own build
 
 You need `adb` (Android SDK platform tools).
 

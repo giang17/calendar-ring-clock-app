@@ -3,6 +3,11 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+// Release signing (.github/workflows/release.yml): only when the key comes in through the
+// environment, otherwise release builds stay unsigned. Phone app and watch app must share the key,
+// or they cannot find each other in the Data Layer and updates fail.
+val releaseKeystore: String? = System.getenv("CRC_KEYSTORE")?.takeIf { it.isNotEmpty() }
+
 android {
     namespace = "org.lcarsng.clock"
     compileSdk {
@@ -12,16 +17,27 @@ android {
         }
     }
 
+    signingConfigs {
+        if (releaseKeystore != null) create("release") {
+            storeFile = file(releaseKeystore)
+            storePassword = System.getenv("CRC_KEYSTORE_PASSWORD")
+            keyAlias = System.getenv("CRC_KEY_ALIAS")
+            keyPassword = System.getenv("CRC_KEY_PASSWORD")
+        }
+    }
+
     defaultConfig {
         applicationId = "org.lcarsng.clock"
         minSdk = 36
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.3"
+        // The release workflow sets both (-PversionCode, -PversionName) for all three apps.
+        versionCode = (findProperty("versionCode") as String?)?.toInt() ?: 1
+        versionName = (findProperty("versionName") as String?) ?: "0.3"
     }
 
     buildTypes {
         release {
+            if (releaseKeystore != null) signingConfig = signingConfigs.getByName("release")
             optimization {
                 enable = true
                 packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
@@ -31,6 +47,11 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
+    }
+    lint {
+        // False positive: Wear libraries declare androidx.fragment 1.0.0–1.2.4, Gradle resolves
+        // 1.5.4 (>= 1.3.0, as registerForActivityResult in MainActivity needs). Blocked assembleRelease.
+        disable += "InvalidFragmentVersionForActivityResult"
     }
     useLibrary("wear-sdk")
     buildFeatures {
