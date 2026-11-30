@@ -22,6 +22,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -63,6 +64,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.contentDescription
@@ -398,7 +400,19 @@ fun PhoneClockScreen(
                 }
             },
             onLongPress = ::reset,
-            modifier = Modifier.size(size),
+            // Waagrecht wischen wie − und +: nach links das nächste Fenster, nach rechts das
+            // vorige, ein Schritt je Wisch (User 30.11.2026). Das Wischen hebt das Tippen auf.
+            modifier = Modifier.size(size).pointerInput(Unit) {
+                val min = SWIPE_MIN.toPx()
+                var dx = 0f
+                detectHorizontalDragGestures(
+                    onDragStart = { dx = 0f },
+                    onDragEnd = { if (dx <= -min) step(1) else if (dx >= min) step(-1) },
+                ) { change, amount ->
+                    change.consume()
+                    dx += amount
+                }
+            },
         )
     }
     val tools: @Composable () -> Unit = {
@@ -443,6 +457,9 @@ fun PhoneClockScreen(
         }
     }
 }
+
+/** Mindestweg eines Wischs auf der Uhr, damit ein unruhiges Tippen keinen Schritt auslöst. */
+internal val SWIPE_MIN = 48.dp
 
 /** Innenabstand einer Gruppe. */
 internal val GROUP_PAD = 6.dp
