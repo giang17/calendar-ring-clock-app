@@ -7,7 +7,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.glance.ColorFilter
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.Image
@@ -50,6 +49,7 @@ import org.lcarsng.clock.calendar.CalendarColors
 import org.lcarsng.clock.data.ClockRepository
 import org.lcarsng.clock.data.ShowcaseDay
 import org.lcarsng.clock.data.Wall
+import org.lcarsng.clock.face.Clock
 import org.lcarsng.clock.face.ClockGeometry
 import org.lcarsng.clock.face.ClockImage
 import org.lcarsng.clock.face.ClockPalette
@@ -62,6 +62,7 @@ import org.lcarsng.clock.phone.R
 import org.lcarsng.clock.phone.timeLabel
 import java.time.LocalDateTime
 import java.time.ZoneOffset
+import java.util.Locale
 import java.util.concurrent.TimeUnit
 import kotlin.math.min
 
@@ -127,6 +128,10 @@ private val FRAME = Color(0xFFA7D4FF)
 private val TEXT = Color(0xFFFEFEFE)
 private val PAD = 8.dp
 private val ROW = 44.dp
+private const val MAX_ROWS = 6
+private val TWO_COLUMNS = 320.dp
+private val COLUMN_GAP = 20.dp
+private const val MIN_CLOCK = 0.6f
 
 @Composable
 private fun Content(entries: List<Entry>, now: Long) {
@@ -148,15 +153,29 @@ private fun Content(entries: List<Entry>, now: Long) {
         val inner = DpSize(size.width - PAD * 2, size.height - PAD * 2)
         when {
             wide && tall -> {
-                val rows = 2
-                val clock = min(inner.width.value, (inner.height - ROW * rows - PAD).value).dp
-                Column(GlanceModifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+                // Je Termin eine Reihe (mindestens zwei), die Uhr nimmt den Rest, behält aber
+                // MIN_CLOCK der Breite. Passen die Termine so nicht untereinander, zwei Spalten mit
+                // COLUMN_GAP Abstand (User 30.11.2026: die rechte Spalte klebte am gekürzten Titel,
+                // lieber untereinander). Der Launcher von Motorola meldet die Höhe zu klein
+                // (562 statt etwa 730 dp); was übrig bleibt, verteilt sich oben und unten.
+                val n = upcoming.size
+                fun clockFor(rows: Int) = min(inner.width.value, (inner.height - ROW * rows - PAD).value).coerceAtLeast(48f).dp
+                // So viele Reihen, wie neben einer Uhr von MIN_CLOCK der Breite Platz haben.
+                val fit = ((inner.height - PAD - inner.width * MIN_CLOCK) / ROW).toInt().coerceIn(2, MAX_ROWS)
+                val columns = if (n > fit && inner.width >= TWO_COLUMNS) 2 else 1
+                val rows = ((n + columns - 1) / columns).coerceIn(2, fit)
+                val clock = clockFor(rows)
+                Column(
+                    GlanceModifier.fillMaxSize(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     ClockImage(entries, now, clock)
                     Spacer(GlanceModifier.height(PAD))
-                    val half = (inner.width - PAD) / 2
-                    upcoming.take(rows * 2).chunked(2).forEach { pair ->
+                    val cell = (inner.width - COLUMN_GAP * (columns - 1)) / columns
+                    upcoming.take(rows * columns).chunked(columns).forEach { line ->
                         Row(GlanceModifier.fillMaxWidth().height(ROW)) {
-                            pair.forEach { EntryRow(it, dayStart, half) }
+                            line.forEachIndexed { i, e -> EntryRow(e, dayStart, cell, if (i > 0) COLUMN_GAP else 0.dp) }
                         }
                     }
                 }
@@ -185,24 +204,30 @@ private fun ClockImage(entries: List<Entry>, now: Long, size: Dp) {
 
 /** Eine Zeile wie in der Liste der App: Balken in der Farbe des Kalenders, Zeit, Titel. */
 @Composable
-private fun EntryRow(e: Entry, dayStart: Long, width: Dp) {
+private fun EntryRow(e: Entry, dayStart: Long, width: Dp, gap: Dp = 0.dp) {
     val mark = CalendarColors.marks[e.mark]?.let { Color(it) } ?: FRAME
-    Row(GlanceModifier.width(width), verticalAlignment = Alignment.CenterVertically) {
-        Image(
-            ImageProvider(R.drawable.widget_bar), contentDescription = null,
-            colorFilter = ColorFilter.tint(ColorProvider(mark)),
-            modifier = GlanceModifier.width(4.dp).height(34.dp),
-        )
-        Spacer(GlanceModifier.width(8.dp))
-        Column {
+    // Jede Zeile gleich gebaut, Abstände als padding statt Spacer: mit einem Spacer nur vor der
+    // zweiten Spalte verlor am Handy (Launcher von Motorola) der Balken der ersten seine Höhe und
+    // Farbe, der Abstand danach fehlte (30.11.2026, im Ansichtsbaum per uiautomator gesehen).
+    Row(GlanceModifier.width(width + gap).padding(start = gap), verticalAlignment = Alignment.CenterVertically) {
+        Box(GlanceModifier.width(4.dp).height(34.dp).cornerRadius(2.dp).background(ColorProvider(mark))) {}
+        Column(GlanceModifier.padding(start = 8.dp)) {
             Text(
-                timeLabel(e, dayStart), maxLines = 1,
+                label(e, dayStart), maxLines = 1,
                 style = TextStyle(color = ColorProvider(FRAME), fontSize = 15.sp, fontFamily = FontFamily("sans-serif-condensed")),
             )
             Text(e.title, maxLines = 1, style = TextStyle(color = ColorProvider(TEXT), fontSize = 14.sp))
         }
     }
 }
+
+/**
+ * Zeit einer Zeile: heute wie in der Liste der App (timeLabel), an späteren Tagen mit Wochentag und
+ * Tag davor wie die Mitte der Uhr („DI 1 07:09“). Sonst sähe Morgen aus wie Heute und der Montag
+ * der nächsten Woche wie dieser (30.11.2026 gesehen).
+ */
+private fun label(e: Entry, dayStart: Long, locale: Locale = Locale.getDefault()): String =
+    if (!e.allDay && e.start >= dayStart + 86_400) "${Clock.day(e.start, locale)} ${Clock.hhmm(e.start)}" else timeLabel(e, dayStart)
 
 class ClockWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = ClockWidget()
