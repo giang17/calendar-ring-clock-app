@@ -1,0 +1,16 @@
+name: Feature request
+description: An idea for the clock, the watch face, the widget or the phone app
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: Idea
+      description: What would you like to see, and in which situation would it help?
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives
+      description: How do you handle it today?

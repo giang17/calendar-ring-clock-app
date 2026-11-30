@@ -1,0 +1,46 @@
+name: Bug report
+description: Something does not work as expected
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please do not post real appointments, addresses or names. Replace them with made-up ones.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What did you do, what did you expect, what happened instead?
+    validations:
+      required: true
+  - type: dropdown
+    id: part
+    attributes:
+      label: Part
+      multiple: true
+      options:
+        - Watch app
+        - Watch face
+        - Complication
+        - Widget "Coming up"
+        - Live Update (trip)
+        - Phone app
+        - Phone to watch transfer
+    validations:
+      required: true
+  - type: input
+    id: devices
+    attributes:
+      label: Devices and versions
+      placeholder: "e.g. Pixel Watch 3, Wear OS 6; Pixel 8, Android 16; app built from commit abc1234"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshots or logs
+      description: Debug builds can show a made-up day (`--ez showcase true`), see README.
