@@ -94,7 +94,8 @@ class ClockWidget : GlanceAppWidget() {
             repository.load()
             repository.state.value.data?.entries ?: emptyList()
         }
-        provideContent { Content(entries, now) }
+        val colors = WidgetColors.of(context)
+        provideContent { Content(entries, now, colors) }
     }
 
     companion object {
@@ -106,7 +107,6 @@ class ClockWidget : GlanceAppWidget() {
         private const val PREFS = "widget"
         private const val SHOWCASE = "showcase"
         private const val NOW = "now"
-
         /** Nur Debug (MainActivity, Extra widget): der ausgedachte Tag statt des Kalenders. */
         fun setShowcase(context: Context, on: Boolean, now: String?) {
             context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
@@ -123,9 +123,24 @@ class ClockWidget : GlanceAppWidget() {
     }
 }
 
-private val CARD = Color(0xFF07253F)
-private val FRAME = Color(0xFFA7D4FF)
-private val TEXT = Color(0xFFFEFEFE)
+/**
+ * Farben des Widgets: die, die Android aus dem Hintergrundbild ableitet (Material You), wie das
+ * Widget von Google Kalender. Fläche system_accent2_800 (dieselbe wie dort), Ziffern, Linien und
+ * Zeiten im Akzent system_accent1_200, Titel weiß; Zeiger und Kalenderfarben bleiben. Wahl des
+ * Users 30.11.2026, Variante C der Matrix docs/theme/2026-11-30_handy-widget-farben.png im
+ * privaten Repo (dort auch Navy wie die App, B nur die Fläche, D dunklere Fläche). Ein neues
+ * Hintergrundbild kommt mit dem nächsten Neuzeichnen an (spätestens 15 Minuten).
+ */
+data class WidgetColors(val background: Color, val frame: Color, val text: Color) {
+    companion object {
+        fun of(context: Context) = WidgetColors(
+            background = Color(context.getColor(android.R.color.system_accent2_800)),
+            frame = Color(context.getColor(android.R.color.system_accent1_200)),
+            text = Color(0xFFFEFEFE),
+        )
+    }
+}
+
 private val PAD = 8.dp
 private val ROW = 44.dp
 private const val MAX_ROWS = 6
@@ -134,7 +149,7 @@ private val COLUMN_GAP = 20.dp
 private const val MIN_CLOCK = 0.6f
 
 @Composable
-private fun Content(entries: List<Entry>, now: Long) {
+private fun Content(entries: List<Entry>, now: Long, colors: WidgetColors) {
     val size = LocalSize.current
     val wide = size.width >= ClockWidget.WIDE.width
     val tall = size.height >= ClockWidget.LARGE.height
@@ -144,7 +159,7 @@ private fun Content(entries: List<Entry>, now: Long) {
         GlanceModifier
             .fillMaxSize()
             .appWidgetBackground()
-            .background(ImageProvider(R.drawable.widget_background))
+            .background(ColorProvider(colors.background))
             .cornerRadius(android.R.dimen.system_app_widget_background_radius)
             .padding(PAD)
             .clickable(actionStartActivity<MainActivity>()),
@@ -170,42 +185,42 @@ private fun Content(entries: List<Entry>, now: Long) {
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    ClockImage(entries, now, clock)
+                    ClockImage(entries, now, colors, clock)
                     Spacer(GlanceModifier.height(PAD))
                     val cell = (inner.width - COLUMN_GAP * (columns - 1)) / columns
                     upcoming.take(rows * columns).chunked(columns).forEach { line ->
                         Row(GlanceModifier.fillMaxWidth().height(ROW)) {
-                            line.forEachIndexed { i, e -> EntryRow(e, dayStart, cell, if (i > 0) COLUMN_GAP else 0.dp) }
+                            line.forEachIndexed { i, e -> EntryRow(e, dayStart, colors, cell, if (i > 0) COLUMN_GAP else 0.dp) }
                         }
                     }
                 }
             }
             wide -> Row(GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
                 val clock = min(inner.height.value, inner.width.value / 2).dp
-                ClockImage(entries, now, clock)
+                ClockImage(entries, now, colors, clock)
                 Spacer(GlanceModifier.width(PAD * 2))
                 Column {
-                    upcoming.take(3).forEach { Box(GlanceModifier.height(ROW)) { EntryRow(it, dayStart, inner.width - clock - PAD * 2) } }
+                    upcoming.take(3).forEach { Box(GlanceModifier.height(ROW)) { EntryRow(it, dayStart, colors, inner.width - clock - PAD * 2) } }
                 }
             }
-            else -> ClockImage(entries, now, min(inner.width.value, inner.height.value).dp)
+            else -> ClockImage(entries, now, colors, min(inner.width.value, inner.height.value).dp)
         }
     }
 }
 
 @Composable
-private fun ClockImage(entries: List<Entry>, now: Long, size: Dp) {
+private fun ClockImage(entries: List<Entry>, now: Long, colors: WidgetColors, size: Dp) {
     val context = LocalContext.current
     val px = (size.value * context.resources.displayMetrics.density).toInt().coerceAtLeast(1)
-    val palette = ClockPalette(background = CARD, marks = CalendarColors.marks.mapValues { Color(it.value) })
+    val palette = ClockPalette(background = colors.background, frame = colors.frame, marks = CalendarColors.marks.mapValues { Color(it.value) })
     val bitmap = ClockImage.render(context, px, entries, now, ClockView.HALF, palette, fontScale = FONT_SCALE, showTime = false)
     Image(ImageProvider(bitmap), contentDescription = null, modifier = GlanceModifier.size(size))
 }
 
 /** Eine Zeile wie in der Liste der App: Balken in der Farbe des Kalenders, Zeit, Titel. */
 @Composable
-private fun EntryRow(e: Entry, dayStart: Long, width: Dp, gap: Dp = 0.dp) {
-    val mark = CalendarColors.marks[e.mark]?.let { Color(it) } ?: FRAME
+private fun EntryRow(e: Entry, dayStart: Long, colors: WidgetColors, width: Dp, gap: Dp = 0.dp) {
+    val mark = CalendarColors.marks[e.mark]?.let { Color(it) } ?: colors.frame
     // Jede Zeile gleich gebaut, Abstände als padding statt Spacer: mit einem Spacer nur vor der
     // zweiten Spalte verlor am Handy (Launcher von Motorola) der Balken der ersten seine Höhe und
     // Farbe, der Abstand danach fehlte (30.11.2026, im Ansichtsbaum per uiautomator gesehen).
@@ -214,9 +229,9 @@ private fun EntryRow(e: Entry, dayStart: Long, width: Dp, gap: Dp = 0.dp) {
         Column(GlanceModifier.padding(start = 8.dp)) {
             Text(
                 label(e, dayStart), maxLines = 1,
-                style = TextStyle(color = ColorProvider(FRAME), fontSize = 15.sp, fontFamily = FontFamily("sans-serif-condensed")),
+                style = TextStyle(color = ColorProvider(colors.frame), fontSize = 15.sp, fontFamily = FontFamily("sans-serif-condensed")),
             )
-            Text(e.title, maxLines = 1, style = TextStyle(color = ColorProvider(TEXT), fontSize = 14.sp))
+            Text(e.title, maxLines = 1, style = TextStyle(color = ColorProvider(colors.text), fontSize = 14.sp))
         }
     }
 }

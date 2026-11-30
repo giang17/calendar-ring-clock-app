@@ -69,7 +69,7 @@ Your app or language is not listed? [Open a New trip source issue](https://githu
 - **Phone app:** the same clock and the list of your day (tap the clock to switch 24 h, 12 h, 1 h; swipe
   to look ahead); it reads the phone's calendars and sends them to your watch.
 - **Phone widget** for the home screen: the clock alone when small, with the next appointments when
-  wider or larger. It is redrawn every 15 minutes and after each calendar change, so it shows no time
+  wider or larger, in the colours of your wallpaper. It is redrawn every 15 minutes and after each calendar change, so it shows no time
   of day.
 - **Trips** saved to the calendar by a journey planner appear with their legs (see [Trip sources](#trip-sources)).
   Times are those saved in the calendar; delays are not shown.
