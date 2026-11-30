@@ -51,6 +51,12 @@ android {
             }
         }
     }
+    lint {
+        // False positive as in app: MainActivity is a ComponentActivity, not a FragmentActivity, so the
+        // old androidx.fragment (1.1.0, via Play services) is not involved in registerForActivityResult.
+        // Blocked the release build (lintVitalRelease) of v0.5.
+        disable += "InvalidFragmentVersionForActivityResult"
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
