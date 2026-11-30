@@ -2,6 +2,7 @@ package org.lcarsng.clock.phone
 
 import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.database.ContentObserver
 import android.net.Uri
 import android.os.Bundle
@@ -78,11 +79,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.lcarsng.clock.calendar.CalendarColors
 import org.lcarsng.clock.data.ClockRepository
+import org.lcarsng.clock.data.clockConfig
+import org.lcarsng.clock.trip.TripLive
 import org.lcarsng.clock.phone.widget.ClockWidget
 import org.lcarsng.clock.data.DemoDay
 import org.lcarsng.clock.data.ShowcaseDay
@@ -146,6 +150,18 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         ClockRepository.schedule(this)
         val extras = intent.extras
+        // Live Update einer Fahrt (#2 Phase 4) nur ohne gekoppelte Uhr: dann nach dem Recht für
+        // Hinweise fragen (das System fragt nach zwei Absagen nicht mehr). Nur im Debug-Build:
+        // demoTrip, eine ausgedachte Fahrt ab jetzt + 1 Minute wie auf der Uhr, auch sie nur ohne Uhr.
+        val notifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) { TripLive.update(this) }
+        val demoTrip = BuildConfig.DEBUG && extras?.getBoolean("demoTrip", false) == true
+        lifecycleScope.launch {
+            val live = clockConfig.liveTrips(this@MainActivity)
+            if (live && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                notifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+            if (demoTrip) TripLive.plan(this@MainActivity, if (live) listOf(DemoDay.trip(Wall.now())) else emptyList(), demo = true)
+        }
         val fixedNow = extras?.getString("now")?.let { LocalDateTime.parse(it).toEpochSecond(ZoneOffset.UTC) }
         // Startansicht 12 h (User 27.11.2026, überall in der Uhr; bis dahin 24 h).
         val startView = when (extras?.getInt("view", 12)) {

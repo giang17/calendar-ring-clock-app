@@ -65,7 +65,8 @@ Your app or language is not listed? [Open a New trip source issue](https://githu
 - **Complications** for any watch face: next appointment, time left of your shift, next step of a trip.
 - **Widget "Coming up"**: what is running now, then the next appointments (Wear OS 7 or later).
 - **Live Update** during a trip: the next step stays on the watch, and it vibrates one minute before you
-  have to get off (on Wear OS 6 an ordinary ongoing notification).
+  have to get off (on Wear OS 6 an ordinary ongoing notification). Without a paired watch, the phone app
+  shows it instead.
 - **Phone app:** the same clock and the list of your day (tap the clock to switch 24 h, 12 h, 1 h; swipe
   to look ahead); it reads the phone's calendars and sends them to your watch.
 - **Phone widget** for the home screen: the clock alone when small, with the next appointments when

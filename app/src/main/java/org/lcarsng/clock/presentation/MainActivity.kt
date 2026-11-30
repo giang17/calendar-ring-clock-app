@@ -40,9 +40,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.lcarsng.clock.BuildConfig
 import org.lcarsng.clock.calendar.CalendarColors
-import org.lcarsng.clock.calendar.Journey
-import org.lcarsng.clock.calendar.Leg
-import org.lcarsng.clock.calendar.Trips
 import org.lcarsng.clock.complication.Complications
 import org.lcarsng.clock.complication.DemoExtra
 import org.lcarsng.clock.data.ClockRepository
@@ -126,7 +123,7 @@ class MainActivity : ComponentActivity() {
         // Nur im Debug-Build: eine ausgedachte Fahrt ab jetzt + 1 Minute (Live Update prüfen).
         // Sie geht an das Live Update und an die Uhr (zusätzlich zu den Terminen vom Handy).
         val demo = if (BuildConfig.DEBUG && extras?.getBoolean("demoTrip", false) == true) {
-            demoTrip(Wall.now()).also { TripLive.plan(this, listOf(it), demo = true) }
+            DemoDay.trip(Wall.now()).also { TripLive.plan(this, listOf(it), demo = true) }
         } else null
         // Nur im Debug-Build: ein ausgedachter Termin einer Stunde zur Wanduhrzeit probe
         // („2026-11-29T07:10“, Titel probeTitle) für Widget und Komplikationen — Zeilen prüfen, die
@@ -203,23 +200,6 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
-}
-
-/**
- * Eine ausgedachte Fahrt wie die vom 24.11.2026, gestaucht: 1 Minute bis zur Abfahrt, Fußweg
- * 1 Minute, Bus 3 Minuten (Vibration 1 Minute vor dem Aussteigen), Fußweg 1 Minute.
- */
-private fun demoTrip(now: Long): Entry {
-    val t0 = now - now % 60 + 60
-    val journey = Journey(
-        legs = listOf(
-            Leg(t0, t0 + 60, "walk", from = "Home"),
-            Leg(t0 + 60, t0 + 240, "ride", "607", "Ramersdorf", "Bonn Hauptbahnhof (ZOB)", "C3"),
-            Leg(t0 + 240, t0 + 300, "walk", from = "Destination stop"),
-        ),
-        to = "Destination",
-    )
-    return Entry(t0, t0 + 300, mark = "frame", title = "Home » Destination (Bus 607)", segments = Trips.segments(journey), steps = Trips.steps(journey))
 }
 
 /** Gestaltung, für die Matrix per Intent änderbar. */

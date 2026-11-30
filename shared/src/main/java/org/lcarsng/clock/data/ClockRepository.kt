@@ -173,8 +173,9 @@ class ClockRepository private constructor(context: Context) {
         cache.writeText(json)
         prefs.edit().putLong(FETCHED, now).apply()
         _state.value = ClockState(data, now, Status.OK)
-        // Fahrten für das Live Update, dann was die App noch will (Uhr: Komplikationen neu).
-        if (config.liveTrips) TripLive.plan(app, data.entries)
+        // Fahrten für das Live Update, dann was die App noch will (Uhr: Komplikationen neu). Ohne
+        // Live Update eine leere Liste: das nimmt ein schon gezeigtes zurück (Handy, Uhr neu gekoppelt).
+        TripLive.plan(app, if (config.liveTrips(app)) data.entries else emptyList())
         config.onRefreshed(app, data)
         // Handy: derselbe Stand an die Uhr (Phase 3).
         if (config.sendToWatch) WatchLink.send(app, json, now)

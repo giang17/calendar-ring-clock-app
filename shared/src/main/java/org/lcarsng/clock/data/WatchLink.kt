@@ -20,12 +20,15 @@ import java.util.concurrent.TimeUnit
  *   wenn die Uhr gerade nicht verbunden ist (send()).
  * - Die Uhr übernimmt sie in WatchLinkService bzw. beim Start (latest()) und bittet das Handy mit
  *   der Nachricht REFRESH um einen neuen Stand, mit Abgleich bei langem Drücken (requestRefresh()).
- * - Die Handy-App meldet sich mit der Fähigkeit CAPABILITY (res/values/wear.xml des Moduls phone).
+ * - Die Handy-App meldet sich mit der Fähigkeit CAPABILITY (res/values/wear.xml des Moduls phone),
+ *   die Uhr-App mit WATCH_CAPABILITY (res/values/wear.xml des Moduls app); daran sieht das Handy,
+ *   ob es das Live Update einer Fahrt selbst zeigt (watchAppKnown()).
  */
 object WatchLink {
     const val DATA = "/calendar/data"
     const val REFRESH = "/calendar/refresh"
     const val CAPABILITY = "calendar_clock_phone"
+    const val WATCH_CAPABILITY = "calendar_clock_watch"
     private const val JSON = "json"
     private const val FETCHED = "fetched"
     private const val TIMEOUT_S = 15L
@@ -93,6 +96,20 @@ object WatchLink {
         runCatching {
             Tasks.await(
                 Wearable.getCapabilityClient(context).getCapability(CAPABILITY, CapabilityClient.FILTER_ALL),
+                TIMEOUT_S, TimeUnit.SECONDS,
+            ).nodes.isNotEmpty()
+        }.getOrNull()
+    }
+
+    /**
+     * Handy: ist eine Uhr mit der Uhr-App gekoppelt, auch wenn sie gerade nicht erreichbar ist
+     * (FILTER_ALL)? Null, wenn der Data Layer nicht antwortet — so auf einem Handy ohne die App der
+     * Uhr (Wear OS, Pixel Watch), wo die Schnittstelle fehlt.
+     */
+    suspend fun watchAppKnown(context: Context): Boolean? = withContext(Dispatchers.IO) {
+        runCatching {
+            Tasks.await(
+                Wearable.getCapabilityClient(context).getCapability(WATCH_CAPABILITY, CapabilityClient.FILTER_ALL),
                 TIMEOUT_S, TimeUnit.SECONDS,
             ).nodes.isNotEmpty()
         }.getOrNull()

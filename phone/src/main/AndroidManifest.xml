@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
     Calendar Ring Clock fürs Handy (#94). Kein Netz (seit Phase 4 des Plans …-handykalender.md, Site
-    als Quelle entfernt); die Rechte für das Live Update einer Fahrt folgen mit Phase 4.
+    als Quelle entfernt).
     READ_CALENDAR: die Termine kommen aus dem Kalender des Handys (Plan 2026-11-29 Datenquelle,
     Phase 2), gefragt wird in der App nach einer Erklärung. READ_SYNC_STATS (ohne Rückfrage): sehen,
     wann der Abgleich auf Wunsch durch ist.
@@ -13,6 +13,12 @@
          einschalten (PhoneCalendarSource.enableSync); gefragt wird erst beim ersten Tippen. -->
     <uses-permission android:name="android.permission.WRITE_CALENDAR" />
     <uses-permission android:name="android.permission.READ_SYNC_STATS" />
+    <!-- Live Update einer Fahrt (TripLive, #2 Phase 4; nur ohne gekoppelte Uhr): Hinweis,
+         Hervorhebung, genaue Wecker, Vibration vor dem Aussteigen. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.VIBRATE" />
 
     <application
         android:name=".PhoneApplication"
@@ -61,6 +67,11 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/clock_widget_info" />
         </receiver>
+
+        <!-- Wecker der Fahrten (TripLive aus shared). -->
+        <receiver
+            android:name="org.lcarsng.clock.trip.TripAlarmReceiver"
+            android:exported="false" />
     </application>
 
 </manifest>
