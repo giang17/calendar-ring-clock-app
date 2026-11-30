@@ -388,7 +388,15 @@ fun PhoneClockScreen(
             logoSize = LOGO_SIZE,
             logoTone = LogoTone.WHITE_SHADED,
             selected = selected,
-            onTap = { hit -> selected = if (hit == null || hit == selected) null else hit },
+            // Tippen auf einen Eintrag wählt ihn (nochmals: abwählen); daneben hebt es eine Wahl
+            // auf, ohne Wahl wechselt es die Ansicht 24 h → 12 h → 1 h wie auf der Uhr (User 30.11.2026).
+            onTap = { hit ->
+                when {
+                    hit != null -> selected = if (hit == selected) null else hit
+                    selected != null -> selected = null
+                    else -> setView(clockView.next())
+                }
+            },
             onLongPress = ::reset,
             modifier = Modifier.size(size),
         )
