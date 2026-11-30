@@ -48,6 +48,19 @@
                     android:scheme="wear" />
             </intent-filter>
         </service>
+
+        <!-- Widget auf dem Startbildschirm (#3): Uhr, je nach Größe mit den nächsten Terminen. -->
+        <receiver
+            android:name=".widget.ClockWidgetReceiver"
+            android:exported="true"
+            android:label="@string/launcher_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/clock_widget_info" />
+        </receiver>
     </application>
 
 </manifest>

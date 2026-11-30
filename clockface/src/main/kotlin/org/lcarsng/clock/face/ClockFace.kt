@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.Font
@@ -189,192 +190,226 @@ fun ClockFace(
             .aspectRatio(1f)
             .then(tap),
     ) {
-        // Einheiten der Zeichnung → Pixel.
-        val unit = size.minDimension / (2 * ClockGeometry.HALF).toFloat()
-        fun u(v: Double) = (v * unit).toFloat()
-        fun at(f: Double, r: Double): Offset {
-            val (x, y) = ClockGeometry.polar(f, r)
-            return Offset(u(x), u(y))
-        }
-        fun style(size: Double, color: Color, weight: FontWeight = FontWeight.Normal, alpha: Float = 1f) = TextStyle(
-            color = color.copy(alpha = color.alpha * alpha),
-            fontSize = (size * unit * fontScale / density).sp,
-            fontFamily = fontFamily,
-            fontWeight = weight,
-            textAlign = TextAlign.Center,
+        val (layout, unit) = drawClock(
+            measurer, centre, entries, now, view, first, palette, dimPast, fontScale, numerals, fontFamily,
+            selected, centreFrames, logo, logoSize, logoTone, note, notePlace,
         )
-        fun measure(text: String, style: TextStyle): TextLayoutResult =
-            measurer.measure(text, style, constraints = Constraints(maxWidth = (size.width * 0.9f).toInt()))
-
-        // Mitte zuerst: ihr Platz bestimmt, wie weit die Bahnen nach innen dürfen. Lage seit
-        // 27.11.2026 (User): oben die Uhrzeit (Grundlinie −34, groß wie bisher das Datum),
-        // rechts das Datum wie das Datumsfenster einer Armbanduhr (groß wie bisher die Uhrzeit,
-        // seit 29.11.2026 mittig auf R / 2 statt dicht am Kreis; Bögen laufen unter seinem
-        // Kasten durch und es zählt nicht für den Platz der Bahnen), darunter der Schritt
-        // mit seiner Mitte auf halbem Weg zum Kreis (R / 2). Die Mitte selbst bleibt frei für
-        // den Zeiger.
-        val stepColor = if (centre.step != null) palette.mark(centre.stepMark) else palette.frame
-        val k = fontScale.toDouble()
-        fun h(t: TextLayoutResult): Double = t.size.height.toDouble() / unit
-        fun fb(t: TextLayoutResult): Double = t.firstBaseline.toDouble() / unit
-        val time = measure(centre.time, style(22.0, palette.frame))
-        val day = measure(centre.day, style(18.0, palette.text))
-        val step = centre.step?.let { measure(it.text, style(16.0, stepColor)) }
-        val sub = centre.step?.takeIf { it.sub.isNotEmpty() }?.let { measure(it.sub, style(13.0, palette.text, alpha = 0.75f)) }
-        val noteText = note?.let { measure(it, style(13.0, palette.frame, alpha = 0.8f)) }
-        val dayHalf = day.size.width / 2.0 / unit
-        // Mit Marke steht die Uhrzeit unter dem Mittelpunkt, über dem Kasten des Schritts
-        // (User 27.11.2026; zuerst links gegenüber dem Datum, gefiel nicht).
-        val lowTime = logo != ClockLogo.NONE
-        val rim = notePlace == NotePlace.RIM_BOX || notePlace == NotePlace.RIM_FRAME
-        val logoName = if (logo == ClockLogo.MARK_TEXT) {
-            measure(LogoMark.NAME, style(10.0, if (logoTone == LogoTone.BLUE) palette.frame else palette.text).copy(letterSpacing = 0.18.em))
-        } else null
-        // Marke mittig auf halbem Weg zur „12“ (−R / 2), gegenüber dem Schritt unten.
-        val logoWidth = logoSize * LogoMark.WIDTH / LogoMark.HEIGHT
-        val logoHeight = logoSize + (logoName?.let { LOGO_GAP + h(it) } ?: 0.0)
-        val logoTop = -ClockGeometry.R / 2 - logoHeight / 2
-        // Schritt und Nebenzeile wie bisher 20 Einheiten (gestreckt) von Grundlinie zu Grundlinie,
-        // zusammen mittig um R / 2.
-        val stepHeight = when {
-            step == null -> 0.0
-            sub == null -> h(step)
-            else -> fb(step) + 20.0 * k + h(sub) - fb(sub)
-        }
-        // Mit Marke: Uhrzeit immer an derselben Stelle direkt unter dem Mittelpunkt, der Schritt
-        // mit festem Abstand darunter.
-        val timeBlock = h(time) + 2 * FRAME_PAD_Y
-        // Ohne Marke (Wahl des Users 29.11.2026, Variante A2 der Matrix
-        // docs/theme/2026-11-29_uhr-ohne-marke-kaesten-hoeher.png): der Kasten des
-        // Schritts so weit unter dem Mittelpunkt wie der Kasten der Uhrzeit darüber (bis dahin mittig
-        // um R / 2), der Hinweis mit STACK_GAP darunter bzw. ohne Schritt an seiner Stelle.
-        val clear = if (lowTime) null else 34.0 * k + fb(time) - h(time) - FRAME_PAD_Y
-        // Hinweis als Fenster (gefüllt, Bögen darunter) statt Platz der Bahnen: am Rand und im
-        // Stapel ohne Marke, damit die Bahnen nicht schmaler werden, sobald ein Hinweis erscheint.
-        val windows = if (rim || clear != null) setOf(DATE, NOTE) else setOf(DATE)
-        val stepTop = if (clear == null) {
-            PIVOT_CLEAR + timeBlock + STACK_GAP + FRAME_PAD_Y
-        } else {
-            clear + FRAME_PAD_Y
-        }
-        // Hinweis: am Rand so tief, dass die unteren Ecken seines Kastens innen vor der äußeren
-        // Bahn bleiben (RIM_INNER); im Stapel unter dem Schritt bzw.
-        // der Uhrzeit.
-        val noteBaseline = noteText?.let { n ->
-            if (rim) {
-                val half = n.size.width / 2.0 / unit + FRAME_PAD_X
-                val bottom = kotlin.math.sqrt(RIM_INNER * RIM_INNER - half * half)
-                bottom - FRAME_PAD_Y - (h(n) - fb(n))
-            } else {
-                val above = when {
-                    step != null -> stepTop + stepHeight + FRAME_PAD_Y
-                    clear == null -> PIVOT_CLEAR + timeBlock
-                    else -> clear - STACK_GAP
-                }
-                above + STACK_GAP + FRAME_PAD_Y + fb(n)
-            }
-        }
-        val texts = listOfNotNull(
-            if (lowTime) {
-                CentreText(time, 0.0, PIVOT_CLEAR + FRAME_PAD_Y + fb(time), TIME)
-            } else {
-                CentreText(time, 0.0, -34.0 * k, TIME)
-            },
-            CentreText(day, DATE_X, fb(day) - h(day) / 2, DATE),
-            step?.let { CentreText(it, 0.0, stepTop + fb(it), 2) },
-            sub?.let { CentreText(it, 0.0, stepTop + (step?.let { st -> fb(st) } ?: 0.0) + 20.0 * k, 2) },
-            noteText?.let { CentreText(it, 0.0, noteBaseline!!, NOTE) },
-        )
-        var reach = 0.0
-        // Rahmen je Gruppe (0 Uhrzeit, 1 Datum, 2 Schritt mit Nebenzeile): links, oben, rechts,
-        // unten in Einheiten der Zeichnung, um die Texte plus FRAME_PAD_X/_Y.
-        val frames = sortedMapOf<Int, DoubleArray>()
-        // Kasten des Datums, auch ohne Rahmen gefüllt: deckt die Bögen darunter.
-        val boxes = listOfNotNull(
-            doubleArrayOf(DATE_X - dayHalf - FRAME_PAD_X, -h(day) / 2 - FRAME_PAD_Y, DATE_X + dayHalf + FRAME_PAD_X, h(day) / 2 + FRAME_PAD_Y),
-            noteText?.takeIf { rim || clear != null }?.let { n ->
-                val half = n.size.width / 2.0 / unit + FRAME_PAD_X
-                val top = noteBaseline!! - fb(n) - FRAME_PAD_Y
-                doubleArrayOf(-half, top, half, top + h(n) + 2 * FRAME_PAD_Y)
-            },
-        )
-        if (logo != ClockLogo.NONE) {
-            val half = max(logoWidth, (logoName?.size?.width ?: 0) / unit.toDouble()) / 2
-            listOf(-half, half).forEach { x -> listOf(logoTop, logoTop + logoHeight).forEach { y -> reach = max(reach, hypot(x, y)) } }
-        }
-        texts.forEach { t ->
-            val halfWidth = t.layout.size.width / 2.0 / unit
-            val top = t.baseline - fb(t.layout)
-            val bottom = top + h(t.layout)
-            if (t.group !in windows) {
-                listOf(t.x - halfWidth, t.x + halfWidth).forEach { x -> listOf(top, bottom).forEach { y -> reach = max(reach, hypot(x, y)) } }
-            }
-            if (centreFrames && !(t.group == NOTE && notePlace == NotePlace.RIM_BOX)) {
-                val f = frames.getOrPut(t.group) { doubleArrayOf(Double.MAX_VALUE, Double.MAX_VALUE, -Double.MAX_VALUE, -Double.MAX_VALUE) }
-                f[0] = min(f[0], t.x - halfWidth - FRAME_PAD_X)
-                f[1] = min(f[1], top - FRAME_PAD_Y)
-                f[2] = max(f[2], t.x + halfWidth + FRAME_PAD_X)
-                f[3] = max(f[3], bottom + FRAME_PAD_Y)
-            }
-        }
-        frames.filterKeys { it !in windows }.values.forEach { f ->
-            listOf(f[0], f[2]).forEach { x -> listOf(f[1], f[3]).forEach { y -> reach = max(reach, hypot(x, y)) } }
-        }
-        if (reach == 0.0) reach = 60.0
-        val layout = Clock.layout(entries, now, view, first, reach)
         drawn[0] = layout
         drawn[1] = unit
+    }
+}
 
-        translate(size.width / 2, size.height / 2) {
-            // Nur die eigene Fläche: Canvas schneidet nicht ab, größer übermalte es die Leiste
-            // über der Uhr auf dem Handy (#94).
-            drawRect(palette.background, topLeft = Offset(-size.width / 2, -size.height / 2), size = size)
-            drawFace(layout, palette, unit, fontScale, numerals, ::u, ::at) { text, st -> measure(text, st) }
-            drawEntries(layout, palette, dimPast, unit, ::u, ::at, selected)
-            // Das Datum wie ein Fenster im Zifferblatt: Fläche über den Bögen, leicht durchsichtig
-            // (DATE_OPACITY), Zeiger darüber.
-            boxes.forEach { box ->
-                drawRoundRect(
-                    palette.background.copy(alpha = DATE_OPACITY),
-                    topLeft = Offset(u(box[0]), u(box[1])),
-                    size = androidx.compose.ui.geometry.Size(u(box[2] - box[0]), u(box[3] - box[1])),
-                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(u(FRAME_RADIUS)),
-                )
+/**
+ * Die Zeichnung von ClockFace in einen beliebigen DrawScope, auch ohne Compose-Oberfläche (Widget
+ * am Handy, #3: ClockImage). Gibt die gezeichnete Lage und die Pixel je Einheit zurück
+ * (Trefferprüfung). showTime = false lässt die Uhrzeit der Mitte weg (ein Bild, das nicht jede
+ * Minute neu entsteht); ihr Platz bleibt, damit die übrigen Texte gleich stehen.
+ */
+fun DrawScope.drawClock(
+    measurer: TextMeasurer,
+    centre: Centre,
+    entries: List<Entry>,
+    now: Long,
+    view: ClockView,
+    first: Long?,
+    palette: ClockPalette,
+    dimPast: Boolean,
+    fontScale: Float,
+    numerals: Boolean,
+    fontFamily: FontFamily,
+    selected: Entry?,
+    centreFrames: Boolean,
+    logo: ClockLogo,
+    logoSize: Double,
+    logoTone: LogoTone,
+    note: String?,
+    notePlace: NotePlace,
+    showTime: Boolean = true,
+): Pair<ClockLayout, Float> {
+    // Einheiten der Zeichnung → Pixel.
+    val unit = size.minDimension / (2 * ClockGeometry.HALF).toFloat()
+    fun u(v: Double) = (v * unit).toFloat()
+    fun at(f: Double, r: Double): Offset {
+        val (x, y) = ClockGeometry.polar(f, r)
+        return Offset(u(x), u(y))
+    }
+    fun style(size: Double, color: Color, weight: FontWeight = FontWeight.Normal, alpha: Float = 1f) = TextStyle(
+        color = color.copy(alpha = color.alpha * alpha),
+        fontSize = (size * unit * fontScale / density).sp,
+        fontFamily = fontFamily,
+        fontWeight = weight,
+        textAlign = TextAlign.Center,
+    )
+    fun measure(text: String, style: TextStyle): TextLayoutResult =
+        measurer.measure(text, style, constraints = Constraints(maxWidth = (size.width * 0.9f).toInt()))
+
+    // Mitte zuerst: ihr Platz bestimmt, wie weit die Bahnen nach innen dürfen. Lage seit
+    // 27.11.2026 (User): oben die Uhrzeit (Grundlinie −34, groß wie bisher das Datum),
+    // rechts das Datum wie das Datumsfenster einer Armbanduhr (groß wie bisher die Uhrzeit,
+    // seit 29.11.2026 mittig auf R / 2 statt dicht am Kreis; Bögen laufen unter seinem
+    // Kasten durch und es zählt nicht für den Platz der Bahnen), darunter der Schritt
+    // mit seiner Mitte auf halbem Weg zum Kreis (R / 2). Die Mitte selbst bleibt frei für
+    // den Zeiger.
+    val stepColor = if (centre.step != null) palette.mark(centre.stepMark) else palette.frame
+    val k = fontScale.toDouble()
+    fun h(t: TextLayoutResult): Double = t.size.height.toDouble() / unit
+    fun fb(t: TextLayoutResult): Double = t.firstBaseline.toDouble() / unit
+    val time = measure(centre.time, style(22.0, palette.frame))
+    val day = measure(centre.day, style(18.0, palette.text))
+    val step = centre.step?.let { measure(it.text, style(16.0, stepColor)) }
+    val sub = centre.step?.takeIf { it.sub.isNotEmpty() }?.let { measure(it.sub, style(13.0, palette.text, alpha = 0.75f)) }
+    val noteText = note?.let { measure(it, style(13.0, palette.frame, alpha = 0.8f)) }
+    val dayHalf = day.size.width / 2.0 / unit
+    // Mit Marke steht die Uhrzeit unter dem Mittelpunkt, über dem Kasten des Schritts
+    // (User 27.11.2026; zuerst links gegenüber dem Datum, gefiel nicht).
+    val lowTime = logo != ClockLogo.NONE
+    val rim = notePlace == NotePlace.RIM_BOX || notePlace == NotePlace.RIM_FRAME
+    val logoName = if (logo == ClockLogo.MARK_TEXT) {
+        measure(LogoMark.NAME, style(10.0, if (logoTone == LogoTone.BLUE) palette.frame else palette.text).copy(letterSpacing = 0.18.em))
+    } else null
+    // Marke mittig auf halbem Weg zur „12“ (−R / 2), gegenüber dem Schritt unten.
+    val logoWidth = logoSize * LogoMark.WIDTH / LogoMark.HEIGHT
+    val logoHeight = logoSize + (logoName?.let { LOGO_GAP + h(it) } ?: 0.0)
+    val logoTop = -ClockGeometry.R / 2 - logoHeight / 2
+    // Schritt und Nebenzeile wie bisher 20 Einheiten (gestreckt) von Grundlinie zu Grundlinie,
+    // zusammen mittig um R / 2.
+    val stepHeight = when {
+        step == null -> 0.0
+        sub == null -> h(step)
+        else -> fb(step) + 20.0 * k + h(sub) - fb(sub)
+    }
+    // Mit Marke: Uhrzeit immer an derselben Stelle direkt unter dem Mittelpunkt, der Schritt
+    // mit festem Abstand darunter.
+    val timeBlock = h(time) + 2 * FRAME_PAD_Y
+    // Ohne Marke (Wahl des Users 29.11.2026, Variante A2 der Matrix
+    // docs/theme/2026-11-29_uhr-ohne-marke-kaesten-hoeher.png): der Kasten des
+    // Schritts so weit unter dem Mittelpunkt wie der Kasten der Uhrzeit darüber (bis dahin mittig
+    // um R / 2), der Hinweis mit STACK_GAP darunter bzw. ohne Schritt an seiner Stelle.
+    val clear = if (lowTime) null else 34.0 * k + fb(time) - h(time) - FRAME_PAD_Y
+    // Hinweis als Fenster (gefüllt, Bögen darunter) statt Platz der Bahnen: am Rand und im
+    // Stapel ohne Marke, damit die Bahnen nicht schmaler werden, sobald ein Hinweis erscheint.
+    val windows = if (rim || clear != null) setOf(DATE, NOTE) else setOf(DATE)
+    val stepTop = if (clear == null) {
+        PIVOT_CLEAR + timeBlock + STACK_GAP + FRAME_PAD_Y
+    } else {
+        clear + FRAME_PAD_Y
+    }
+    // Hinweis: am Rand so tief, dass die unteren Ecken seines Kastens innen vor der äußeren
+    // Bahn bleiben (RIM_INNER); im Stapel unter dem Schritt bzw.
+    // der Uhrzeit.
+    val noteBaseline = noteText?.let { n ->
+        if (rim) {
+            val half = n.size.width / 2.0 / unit + FRAME_PAD_X
+            val bottom = kotlin.math.sqrt(RIM_INNER * RIM_INNER - half * half)
+            bottom - FRAME_PAD_Y - (h(n) - fb(n))
+        } else {
+            val above = when {
+                step != null -> stepTop + stepHeight + FRAME_PAD_Y
+                clear == null -> PIVOT_CLEAR + timeBlock
+                else -> clear - STACK_GAP
             }
-            if (logo != ClockLogo.NONE) {
-                // Bildzeichen in seinen Farben, im Ruhemodus so gedämpft wie der Rahmen.
-                val scale = u(logoSize / LogoMark.HEIGHT)
-                translate(u(-logoWidth / 2) - (LogoMark.LEFT * scale).toFloat(), u(logoTop) - (LogoMark.TOP * scale).toFloat()) {
-                    drawContext.transform.scale(scale, scale, Offset.Zero)
-                    // Blau im Ruhemodus so gedämpft wie der Rahmen, Weiß wie der Text.
-                    LogoMark.areas(logoTone, palette.text).forEach { (path, color) ->
-                        drawPath(path, if (logoTone == LogoTone.BLUE) color.copy(alpha = palette.frame.alpha) else color)
-                    }
-                    drawContext.transform.scale(1 / scale, 1 / scale, Offset.Zero)
-                }
-                logoName?.let { name ->
-                    drawText(name, topLeft = Offset(-name.size.width / 2f, u(logoTop + logoSize + LOGO_GAP)))
-                }
-            }
-            // Zeiger und Mitte über allem, nie gedimmt.
-            layout.hand?.let { f ->
-                drawLine(palette.hand, Offset.Zero, at(f, ClockGeometry.R + 4), strokeWidth = u(2.0), cap = StrokeCap.Round)
-                drawCircle(palette.hand, radius = u(4.0), center = Offset.Zero)
-            }
-            frames.values.forEach { f ->
-                drawRoundRect(
-                    palette.frame.copy(alpha = 0.18f),
-                    topLeft = Offset(u(f[0]), u(f[1])),
-                    size = androidx.compose.ui.geometry.Size(u(f[2] - f[0]), u(f[3] - f[1])),
-                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(u(FRAME_RADIUS)),
-                    style = Stroke(u(1.0)),
-                )
-            }
-            texts.forEach { t ->
-                drawText(t.layout, topLeft = Offset(u(t.x) - t.layout.size.width / 2f, u(t.baseline) - t.layout.firstBaseline))
-            }
+            above + STACK_GAP + FRAME_PAD_Y + fb(n)
         }
     }
+    val texts = listOfNotNull(
+        when {
+            !showTime -> null
+            lowTime -> CentreText(time, 0.0, PIVOT_CLEAR + FRAME_PAD_Y + fb(time), TIME)
+            else -> CentreText(time, 0.0, -34.0 * k, TIME)
+        },
+        CentreText(day, DATE_X, fb(day) - h(day) / 2, DATE),
+        step?.let { CentreText(it, 0.0, stepTop + fb(it), 2) },
+        sub?.let { CentreText(it, 0.0, stepTop + (step?.let { st -> fb(st) } ?: 0.0) + 20.0 * k, 2) },
+        noteText?.let { CentreText(it, 0.0, noteBaseline!!, NOTE) },
+    )
+    var reach = 0.0
+    // Rahmen je Gruppe (0 Uhrzeit, 1 Datum, 2 Schritt mit Nebenzeile): links, oben, rechts,
+    // unten in Einheiten der Zeichnung, um die Texte plus FRAME_PAD_X/_Y.
+    val frames = sortedMapOf<Int, DoubleArray>()
+    // Kasten des Datums, auch ohne Rahmen gefüllt: deckt die Bögen darunter.
+    val boxes = listOfNotNull(
+        doubleArrayOf(DATE_X - dayHalf - FRAME_PAD_X, -h(day) / 2 - FRAME_PAD_Y, DATE_X + dayHalf + FRAME_PAD_X, h(day) / 2 + FRAME_PAD_Y),
+        noteText?.takeIf { rim || clear != null }?.let { n ->
+            val half = n.size.width / 2.0 / unit + FRAME_PAD_X
+            val top = noteBaseline!! - fb(n) - FRAME_PAD_Y
+            doubleArrayOf(-half, top, half, top + h(n) + 2 * FRAME_PAD_Y)
+        },
+    )
+    if (logo != ClockLogo.NONE) {
+        val half = max(logoWidth, (logoName?.size?.width ?: 0) / unit.toDouble()) / 2
+        listOf(-half, half).forEach { x -> listOf(logoTop, logoTop + logoHeight).forEach { y -> reach = max(reach, hypot(x, y)) } }
+    }
+    texts.forEach { t ->
+        val halfWidth = t.layout.size.width / 2.0 / unit
+        val top = t.baseline - fb(t.layout)
+        val bottom = top + h(t.layout)
+        if (t.group !in windows) {
+            listOf(t.x - halfWidth, t.x + halfWidth).forEach { x -> listOf(top, bottom).forEach { y -> reach = max(reach, hypot(x, y)) } }
+        }
+        if (centreFrames && !(t.group == NOTE && notePlace == NotePlace.RIM_BOX)) {
+            val f = frames.getOrPut(t.group) { doubleArrayOf(Double.MAX_VALUE, Double.MAX_VALUE, -Double.MAX_VALUE, -Double.MAX_VALUE) }
+            f[0] = min(f[0], t.x - halfWidth - FRAME_PAD_X)
+            f[1] = min(f[1], top - FRAME_PAD_Y)
+            f[2] = max(f[2], t.x + halfWidth + FRAME_PAD_X)
+            f[3] = max(f[3], bottom + FRAME_PAD_Y)
+        }
+    }
+    frames.filterKeys { it !in windows }.values.forEach { f ->
+        listOf(f[0], f[2]).forEach { x -> listOf(f[1], f[3]).forEach { y -> reach = max(reach, hypot(x, y)) } }
+    }
+    if (reach == 0.0) reach = 60.0
+    val layout = Clock.layout(entries, now, view, first, reach)
+
+    translate(size.width / 2, size.height / 2) {
+        // Nur die eigene Fläche: Canvas schneidet nicht ab, größer übermalte es die Leiste
+        // über der Uhr auf dem Handy (#94).
+        drawRect(palette.background, topLeft = Offset(-size.width / 2, -size.height / 2), size = size)
+        drawFace(layout, palette, unit, fontScale, numerals, ::u, ::at) { text, st -> measure(text, st) }
+        drawEntries(layout, palette, dimPast, unit, ::u, ::at, selected)
+        // Das Datum wie ein Fenster im Zifferblatt: Fläche über den Bögen, leicht durchsichtig
+        // (DATE_OPACITY), Zeiger darüber.
+        boxes.forEach { box ->
+            drawRoundRect(
+                palette.background.copy(alpha = DATE_OPACITY),
+                topLeft = Offset(u(box[0]), u(box[1])),
+                size = androidx.compose.ui.geometry.Size(u(box[2] - box[0]), u(box[3] - box[1])),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(u(FRAME_RADIUS)),
+            )
+        }
+        if (logo != ClockLogo.NONE) {
+            // Bildzeichen in seinen Farben, im Ruhemodus so gedämpft wie der Rahmen.
+            val scale = u(logoSize / LogoMark.HEIGHT)
+            translate(u(-logoWidth / 2) - (LogoMark.LEFT * scale).toFloat(), u(logoTop) - (LogoMark.TOP * scale).toFloat()) {
+                drawContext.transform.scale(scale, scale, Offset.Zero)
+                // Blau im Ruhemodus so gedämpft wie der Rahmen, Weiß wie der Text.
+                LogoMark.areas(logoTone, palette.text).forEach { (path, color) ->
+                    drawPath(path, if (logoTone == LogoTone.BLUE) color.copy(alpha = palette.frame.alpha) else color)
+                }
+                drawContext.transform.scale(1 / scale, 1 / scale, Offset.Zero)
+            }
+            logoName?.let { name ->
+                drawText(name, topLeft = Offset(-name.size.width / 2f, u(logoTop + logoSize + LOGO_GAP)))
+            }
+        }
+        // Zeiger und Mitte über allem, nie gedimmt.
+        layout.hand?.let { f ->
+            drawLine(palette.hand, Offset.Zero, at(f, ClockGeometry.R + 4), strokeWidth = u(2.0), cap = StrokeCap.Round)
+            drawCircle(palette.hand, radius = u(4.0), center = Offset.Zero)
+        }
+        frames.values.forEach { f ->
+            drawRoundRect(
+                palette.frame.copy(alpha = 0.18f),
+                topLeft = Offset(u(f[0]), u(f[1])),
+                size = androidx.compose.ui.geometry.Size(u(f[2] - f[0]), u(f[3] - f[1])),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(u(FRAME_RADIUS)),
+                style = Stroke(u(1.0)),
+            )
+        }
+        texts.forEach { t ->
+            drawText(t.layout, topLeft = Offset(u(t.x) - t.layout.size.width / 2f, u(t.baseline) - t.layout.firstBaseline))
+        }
+    }
+    return layout to unit
 }
 
 private fun DrawScope.drawFace(

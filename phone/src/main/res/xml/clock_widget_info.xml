@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Widget am Handy (#3): eines in jeder Größe, je nach Platz nur die Uhr (2 × 2), Uhr und Liste
+     (4 × 2) oder große Uhr mit Liste (4 × 4); Wahl des Users 30.11.2026, Matrix
+     docs/theme/2026-11-30_handy-widget-varianten.png im privaten Repo. Aktualisiert wird von der App
+     (nach jedem Abruf, alle 15 Minuten), nicht vom System. -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/widget_description"
+    android:initialLayout="@layout/glance_default_loading_layout"
+    android:minWidth="110dp"
+    android:minHeight="110dp"
+    android:minResizeWidth="110dp"
+    android:minResizeHeight="110dp"
+    android:previewImage="@mipmap/ic_launcher"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellWidth="2"
+    android:targetCellHeight="2"
+    android:updatePeriodMillis="0"
+    android:widgetCategory="home_screen" />

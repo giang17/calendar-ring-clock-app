@@ -83,6 +83,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.lcarsng.clock.calendar.CalendarColors
 import org.lcarsng.clock.data.ClockRepository
+import org.lcarsng.clock.phone.widget.ClockWidget
 import org.lcarsng.clock.data.DemoDay
 import org.lcarsng.clock.data.ShowcaseDay
 import org.lcarsng.clock.data.PhoneCalendarSource
@@ -170,6 +171,9 @@ class MainActivity : ComponentActivity() {
         val startSettings = BuildConfig.DEBUG && extras?.getString("screen") == "settings"
         val openAt = if (BuildConfig.DEBUG) extras?.getInt("open", -1) ?: -1 else -1
         val more = BuildConfig.DEBUG && extras?.getBoolean("more", false) == true
+        // Nur Debug, für Bildschirmfotos des Widgets (#3): widget = showcase zeigt dort den
+        // ausgedachten Tag (mit now zu fester Zeit), widget = live wieder den Kalender.
+        if (BuildConfig.DEBUG) extras?.getString("widget")?.let { ClockWidget.setShowcase(this, it == "showcase", extras.getString("now")) }
         setContent { PhoneApp(fixedNow, startView, scale, background, demo, select, logo, startSettings, openAt, more, showcase) }
     }
 }
@@ -502,7 +506,7 @@ private fun entriesBetween(entries: List<Entry>, from: Long, until: Long): List<
 }
 
 /** Zeit eines Eintrags in der Liste, bezogen auf den Tag, in der Sprache des Geräts (#98). */
-private fun timeLabel(e: Entry, dayStart: Long, texts: ClockTexts = ClockTexts.of()): String {
+internal fun timeLabel(e: Entry, dayStart: Long, texts: ClockTexts = ClockTexts.of()): String {
     val dayEnd = dayStart + 86_400
     return when {
         e.allDay -> texts.allDay

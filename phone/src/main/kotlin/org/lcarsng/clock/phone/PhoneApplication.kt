@@ -4,6 +4,7 @@ import android.app.Application
 import org.lcarsng.clock.data.ClockConfig
 import org.lcarsng.clock.data.ClockHost
 import org.lcarsng.clock.data.ClockRepository
+import org.lcarsng.clock.phone.widget.ClockWidget
 
 /**
  * Einstellungen des Handys für das Modul shared (#94). Das Live Update der Fahrten bleibt aus, bis
@@ -22,6 +23,8 @@ class PhoneApplication : Application(), ClockHost {
         ClockConfig(
             activity = MainActivity::class.java,
             liveTrips = false,
+            // Widget am Startbildschirm (#3) mit jedem neuen Stand neu.
+            onRefreshed = { context, _ -> ClockWidget.requestUpdate(context) },
             phoneCalendar = true,
             // Jeden Stand an die Uhr (Plan Datenquelle, Phase 3).
             sendToWatch = true,

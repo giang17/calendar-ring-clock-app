@@ -72,5 +72,7 @@ dependencies {
     implementation(libs.ui)
     implementation(libs.ui.graphics)
     implementation(libs.ui.tooling.preview)
+    // Widget auf dem Startbildschirm (#3); WorkManager kommt über shared.
+    implementation(libs.glance.appwidget)
     debugImplementation(libs.ui.tooling)
 }
