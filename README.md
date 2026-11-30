@@ -1,16 +1,61 @@
 # Calendar Ring Clock
 
-[![Build](https://github.com/giang17/calendar-ring-clock-app/actions/workflows/build.yml/badge.svg)](https://github.com/giang17/calendar-ring-clock-app/actions/workflows/build.yml)
+![Calendar Ring Clock — your day as a ring on your wrist and your phone. “Nothing is ours, except time.” — Seneca](docs/screenshots/banner.png)
 
-A 24-hour ring clock for Wear OS and Android phones that shows your day from your calendar: appointments
-as arcs around the dial, your shift, and the legs of a trip — walking, bus, tram, train — with the next
-step in the centre ("GET OFF 14:31 · CENTRAL STATION").
+<p>
+<a href="https://github.com/giang17/calendar-ring-clock-app/actions/workflows/build.yml"><img src="https://github.com/giang17/calendar-ring-clock-app/actions/workflows/build.yml/badge.svg" alt="Build"></a>
+<a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue" alt="License: GPL-3.0"></a>
+<img src="https://img.shields.io/badge/Wear%20OS-6%2B-4285F4?logo=wearos&logoColor=white" alt="Wear OS 6+">
+<img src="https://img.shields.io/badge/Android-16%2B-3DDC84?logo=android&logoColor=white" alt="Android 16+">
+<a href="https://github.com/sponsors/giang17"><img src="https://img.shields.io/badge/sponsor-%E2%9D%A4-db61a2?logo=githubsponsors&logoColor=white" alt="Sponsor"></a>
+</p>
 
-| Watch | Trip | Watch face | Widget | Phone |
-|---|---|---|---|---|
-| ![Ring, 12 hours](docs/screenshots/watch-1-ring-12h.png) | ![During a trip](docs/screenshots/watch-2-trip-1h.png) | ![Watch face](docs/screenshots/watch-3-watchface.png) | ![Widget Coming up](docs/screenshots/watch-5-widget-coming-up.png) | ![Phone](docs/screenshots/phone-1-day.png) |
+A 24-hour ring clock for **Wear OS** and **Android** that shows your day from your calendar:
+appointments as arcs around the dial, your shift, and the legs of a trip — walking, bus, tram, train —
+with the next step in the centre (“GET OFF 14:31 · CENTRAL STATION”). No account and no internet
+permission: the phone app sends your calendar only to your own watch.
 
-The screenshots show a made-up day (debug builds only: start the app with `--ez showcase true`).
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/watch-1-ring-12h-round.png" width="180" alt="Ring of the day, 12 hours"><br><sub>Your day as a ring</sub></td>
+    <td align="center"><img src="docs/screenshots/watch-2-trip-1h-round.png" width="180" alt="During a trip, 1 hour"><br><sub>On a trip: the next step</sub></td>
+    <td align="center"><img src="docs/screenshots/watch-3-watchface-round.png" width="180" alt="Watch face"><br><sub>Watch face</sub></td>
+    <td align="center"><img src="docs/screenshots/watch-5-widget-coming-up-round.png" width="180" alt="Widget Coming up"><br><sub>Widget “Coming up”</sub></td>
+  </tr>
+</table>
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/phone-1-day.png" width="230" alt="Phone: day"><br><sub>Phone: clock and list of the day</sub></td>
+    <td align="center"><img src="docs/screenshots/phone-2-trip.png" width="230" alt="Phone: trip"><br><sub>Trip with all legs</sub></td>
+    <td align="center"><img src="docs/screenshots/phone-3-settings.png" width="230" alt="Phone: settings"><br><sub>Choose calendars, mark your shift</sub></td>
+  </tr>
+</table>
+
+<sub>The screenshots show a made-up day (debug builds only: start the app with <code>--ez showcase true</code>).</sub>
+
+## Get involved
+
+The project is open source and contributions are welcome — you don't need to write code to help.
+
+- 🚌 **Your journey planner is missing?** Open a [New trip source](https://github.com/giang17/calendar-ring-clock-app/issues/new?template=trip_source.yml) issue with an anonymised calendar entry. That is all it takes to get a reader written.
+- 🐞 **Found a bug?** [Report it](https://github.com/giang17/calendar-ring-clock-app/issues/new?template=bug_report.yml) with your watch and Wear OS version.
+- 💡 **An idea?** [Suggest a feature](https://github.com/giang17/calendar-ring-clock-app/issues/new?template=feature_request.yml).
+- 🧑‍💻 **Want to code?** Read [CONTRIBUTING.md](CONTRIBUTING.md) and look for [good first issues](https://github.com/giang17/calendar-ring-clock-app/issues?q=is%3Aopen+label%3A%22good+first+issue%22).
+- 🌍 **Speak another language?** Translations are welcome (see [CONTRIBUTING.md](CONTRIBUTING.md#translations)).
+- ❤️ **Like it?** Star the repo or [sponsor](https://github.com/sponsors/giang17) the work.
+
+## Trip sources
+
+Trips saved to the calendar by these apps appear with their legs:
+
+| App | Languages of the entry |
+|---|---|
+| Google Maps | English, German |
+| DB Navigator | English, German |
+| VRS app | English, German |
+| vrs.de (.ics download) | German |
+
+Your app or language is not listed? [Open a New trip source issue](https://github.com/giang17/calendar-ring-clock-app/issues/new?template=trip_source.yml).
 
 ## Features
 
@@ -23,8 +68,8 @@ The screenshots show a made-up day (debug builds only: start the app with `--ez 
   have to get off (on Wear OS 6 an ordinary ongoing notification).
 - **Phone app:** the same clock and the list of your day; it reads the phone's calendars and sends them
   to your watch.
-- **Trips** saved to the calendar from Google Maps, DB Navigator or the VRS app (entries in English or
-  German) or from vrs.de (German) appear with their legs. Times are those saved in the calendar; delays are not shown.
+- **Trips** saved to the calendar by a journey planner appear with their legs (see [Trip sources](#trip-sources)).
+  Times are those saved in the calendar; delays are not shown.
 - **Shifts:** mark one calendar as your duty roster.
 - Languages: English, German, Vietnamese, Chinese (simplified), Japanese.
 
@@ -101,13 +146,6 @@ the watch. The watch face appears in the watch face picker of the watch ("Calend
 | `watchface` | watch face in the Watch Face Format (XML generated by `watchface/tools/watchface.py`) |
 
 Comments in the code are in German; new comments may be in English.
-
-## Contributing
-
-Bug reports, ideas, new trip sources and pull requests are welcome, see [CONTRIBUTING.md](CONTRIBUTING.md).
-To get trips from another journey planner app shown, open a
-[New trip source](https://github.com/giang17/calendar-ring-clock-app/issues/new?template=trip_source.yml)
-issue with an anonymised calendar entry.
 
 ## License
 
