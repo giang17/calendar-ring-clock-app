@@ -58,14 +58,14 @@ Trips saved to the calendar by these apps appear with their legs:
 | Google Maps | English, German |
 | DB Navigator | English, German |
 | VRS app | English, German |
-| vrs.de (.ics download) | German |
+| vrs.de (.ics download) | English, German |
 
 Your app or language is not listed? [Open a New trip source issue](https://github.com/giang17/calendar-ring-clock-app/issues/new?template=trip_source.yml).
 
 ## Features
 
-- **Watch app:** the ring of your day (12 h or 24 h), turn the crown to look ahead, appointments and the
-  next step of a trip in the centre.
+- **Watch app:** the ring of your day (tap to switch 24 h, 12 h, 1 h), turn the crown to look ahead,
+  appointments and the next step of a trip in the centre.
 - **Watch face** (Watch Face Format) with the rings of your day and the next step of a trip.
 - **Complications** for any watch face: next appointment, time left of your shift, next step of a trip.
 - **Widget "Coming up"**: what is running now, then the next appointments (Wear OS 7 or later).
@@ -73,7 +73,8 @@ Your app or language is not listed? [Open a New trip source issue](https://githu
   have to get off (on Wear OS 6 an ordinary ongoing notification). Without a paired watch, the phone app
   shows it instead.
 - **Phone app:** the same clock and the list of your day (tap the clock to switch 24 h, 12 h, 1 h; swipe
-  to look ahead), in the colours of your wallpaper; it reads the phone's calendars and sends them to your watch.
+  to look ahead), in the colours of your wallpaper; in landscape, the settings open next to the clock. It
+  reads the phone's calendars and sends them to your watch.
 - **Phone widget** for the home screen: the clock alone when small, with the next appointments when
   wider or larger, in the colours of your wallpaper. It is redrawn every 15 minutes and after each calendar change, so it shows no time
   of day.
