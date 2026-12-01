@@ -259,21 +259,20 @@ fun PhoneApp(
         }
     }
 
-    if (settingsOpen) {
-        val close = { settingsOpen = false }
-        // Geänderte Quelle, Kalender oder Farben gelten, sobald man die Einstellungen verlässt.
-        val apply = {
-            scope.launch {
-                repository.load()
-                repository.refresh(force = true)
-            }
-            Unit
+    val close = { settingsOpen = false }
+    // Geänderte Quelle, Kalender oder Farben gelten, sobald man die Einstellungen verlässt.
+    val apply = {
+        scope.launch {
+            repository.load()
+            repository.refresh(force = true)
         }
-        BackHandler(onBack = close)
-        SettingsScreen(background, access, demo, openAt, more, apply, close)
-    } else {
-        PhoneClockScreen(fixedNow, startView, scale, background, demo, select, logo, access, showcase) { settingsOpen = true }
+        Unit
     }
+    BackHandler(enabled = settingsOpen, onBack = close)
+    // Die Einstellungen nehmen hochkant den ganzen Bildschirm, quer den Platz von Leiste und Liste
+    // rechts neben der Uhr (User 01.12.2026).
+    val settingsPanel: @Composable (Modifier) -> Unit = { m -> SettingsScreen(background, access, demo, openAt, more, apply, close, m) }
+    PhoneClockScreen(fixedNow, startView, scale, background, demo, select, logo, access, showcase, settingsPanel.takeIf { settingsOpen }) { settingsOpen = true }
 }
 
 @Composable
@@ -287,6 +286,7 @@ fun PhoneClockScreen(
     logo: ClockLogo = ClockLogo.NONE,
     access: CalendarAccess? = null,
     showcase: Boolean = false,
+    side: (@Composable (Modifier) -> Unit)? = null,
     onSettings: () -> Unit = {},
 ) {
     val context = LocalContext.current
@@ -456,7 +456,8 @@ fun PhoneClockScreen(
         }
     }
 
-    // Drei Gruppen in Rahmen wie die Uhr im Web (lcars-clock__frame): Leiste, Uhr, Liste.
+    // Drei Gruppen in Rahmen wie die Uhr im Web (lcars-clock__frame): Leiste, Uhr, Liste; side
+    // (die Einstellungen) quer statt Leiste und Liste, hochkant statt allem.
     val gap = 8.dp
     val inset = GROUP_PAD + 1.dp
     // Der ganze Bildschirm in der Fläche der Kästen (Wahl des Users 26.11.2026: „sieht am
@@ -473,11 +474,17 @@ fun PhoneClockScreen(
         if (w > h) {
             Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(gap)) {
                 Group(Modifier.fillMaxHeight(), wide = false, fill = palette.background) { clock(h - inset * 2) }
-                Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(gap)) {
-                    Group(fill = CARD_BG) { tools() }
-                    Group(Modifier.weight(1f), fill = CARD_BG) { list(Modifier.fillMaxHeight()) }
+                if (side != null) {
+                    side(Modifier.weight(1f).fillMaxHeight())
+                } else {
+                    Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(gap)) {
+                        Group(fill = CARD_BG) { tools() }
+                        Group(Modifier.weight(1f), fill = CARD_BG) { list(Modifier.fillMaxHeight()) }
+                    }
                 }
             }
+        } else if (side != null) {
+            side(Modifier.fillMaxSize())
         } else {
             Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(gap)) {
                 Group(fill = CARD_BG) { tools() }

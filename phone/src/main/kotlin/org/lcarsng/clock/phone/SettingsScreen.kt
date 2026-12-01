@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -114,7 +113,8 @@ internal fun CalendarAccessCard(access: CalendarAccess, palette: ClockPalette, m
  * aufgeklappt Farbe aus der LCARS-Farbtafel (CalendarColors), Dienst (höchstens einer) und unter
  * „Mehr“ Titel kürzen und Uhrzeit aus dem Titel. Jede Änderung wird sofort gespeichert
  * (CalendarSettings); beim Verlassen (zurück oder App in den Hintergrund) liest die App neu (onApply). Aufbau wie die Uhr: Gruppen in Rahmen auf
- * der Kartenfläche.
+ * der Kartenfläche. Nur die Gruppen: Grund und Platz gibt PhoneClockScreen (hochkant der ganze
+ * Bildschirm, quer rechts neben der Uhr).
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -126,6 +126,7 @@ internal fun SettingsScreen(
     startMore: Boolean = false,
     onApply: () -> Unit = {},
     onBack: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     val texts = ClockTexts.of()
@@ -204,14 +205,7 @@ internal fun SettingsScreen(
     val hint = TextStyle(fontSize = 14.sp, color = palette.text.copy(alpha = 0.7f))
     val gap = 8.dp
 
-    Column(
-        Modifier
-            .fillMaxSize()
-            .background(LocalPhoneColors.current.outer)
-            .safeDrawingPadding()
-            .padding(gap),
-        verticalArrangement = Arrangement.spacedBy(gap),
-    ) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(gap)) {
         Group(fill = CARD_BG) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Pill("‹", palette, description = texts.back) { onBack() }
