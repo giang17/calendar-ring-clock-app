@@ -1,0 +1,8 @@
+<resources>
+    <!-- Ohne Titelleiste; Compose zeichnet von Rand zu Rand (enableEdgeToEdge). Grund wie der der
+         App (PhoneColors.outer, aus dem Hintergrundbild), damit beim Start nichts anders Farbiges
+         aufblitzt: dunkel hier, hell in values. -->
+    <style name="Theme.CalendarRingClock" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@android:color/system_accent2_900</item>
+    </style>
+</resources>

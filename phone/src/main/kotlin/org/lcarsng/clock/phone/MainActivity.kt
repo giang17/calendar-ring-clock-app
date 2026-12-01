@@ -143,15 +143,19 @@ private val SPACE = Color(0xFF001B33)
  */
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
-        // Helle Symbole in Status- und Navigationsleiste: der Grund ist immer dunkel, auch wenn
-        // das System hell eingestellt ist (sonst dunkle Uhrzeit auf Navy).
-        enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
-            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
-        )
+        val extras = intent.extras
+        // Farben aus dem Hintergrundbild, hell oder dunkel wie das System (User 01.12.2026); nur Debug
+        // colors = fixed, surface, accent, dark, lightA, lightC zum Vergleich.
+        val fixed = PhoneColors.of(this, if (BuildConfig.DEBUG) extras?.getString("colors") else null)
+        // Symbole in Status- und Navigationsleiste passend zum Grund (hell: dunkle Symbole).
+        val bars = if (fixed.light) {
+            SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
+        } else {
+            SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+        }
+        enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
         super.onCreate(savedInstanceState)
         ClockRepository.schedule(this)
-        val extras = intent.extras
         // Live Update einer Fahrt (#2 Phase 4) nur ohne gekoppelte Uhr: dann nach dem Recht für
         // Hinweise fragen (das System fragt nach zwei Absagen nicht mehr). Nur im Debug-Build:
         // demoTrip, eine ausgedachte Fahrt ab jetzt + 1 Minute wie auf der Uhr, auch sie nur ohne Uhr.
@@ -172,8 +176,6 @@ class MainActivity : ComponentActivity() {
             else -> ClockView.HALF
         }
         val scale = extras?.getFloat("scale", FONT_SCALE) ?: FONT_SCALE
-        // Farben aus dem Hintergrundbild (User 01.12.2026); nur Debug colors = fixed, surface, accent zum Vergleich.
-        val fixed = PhoneColors.of(this, if (BuildConfig.DEBUG) extras?.getString("colors") else null)
         val background = when (extras?.getString("bg")) {
             "space" -> SPACE
             "black" -> Color.Black
@@ -390,8 +392,10 @@ fun PhoneClockScreen(
     }
     val note = if (demo) null else statusNote(state, now)
 
-    val accent = LocalPhoneColors.current.accent
-    val palette = remember(background, accent) { ClockPalette(background = background, frame = accent, marks = CalendarColors.marks.mapValues { Color(it.value) }) }
+    val colors = LocalPhoneColors.current
+    val palette = remember(background, colors) {
+        ClockPalette(background = background, frame = colors.accent, text = colors.text, marks = CalendarColors.marks.mapValues { Color(it.value) })
+    }
     val listState = rememberLazyListState()
     LaunchedEffect(selected) {
         val index = dayEntries.indexOf(selected)
@@ -620,7 +624,7 @@ internal fun Pill(
             .padding(horizontal = 12.dp),
         contentAlignment = Alignment.Center,
     ) {
-        val color = if (filled) Color.Black else palette.frame
+        val color = if (filled) LocalPhoneColors.current.onAccent else palette.frame
         when (text) {
             // Minus und Plus gezeichnet wie im Web: Antonio hat die Zeichen nicht, die
             // Ersatzschrift zeichnet sie neben den Ziffern zu klein.

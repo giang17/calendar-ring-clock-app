@@ -131,8 +131,10 @@ internal fun SettingsScreen(
     val context = LocalContext.current
     val texts = ClockTexts.of()
     val settings = remember { CalendarSettings(context) }
-    val accent = LocalPhoneColors.current.accent
-    val palette = remember(background, accent) { ClockPalette(background = background, frame = accent, marks = CalendarColors.marks.mapValues { Color(it.value) }) }
+    val colors = LocalPhoneColors.current
+    val palette = remember(background, colors) {
+        ClockPalette(background = background, frame = colors.accent, text = colors.text, marks = CalendarColors.marks.mapValues { Color(it.value) })
+    }
 
     var devices by remember { mutableStateOf<List<DeviceCalendar>?>(null) }
     var choices by remember { mutableStateOf<List<CalendarChoice>>(emptyList()) }
@@ -393,6 +395,6 @@ private fun OnOff(on: Boolean, palette: ClockPalette, description: String, onCha
             .padding(4.dp),
         contentAlignment = if (on) Alignment.CenterEnd else Alignment.CenterStart,
     ) {
-        Box(Modifier.size(20.dp).clip(CircleShape).background(if (on) Color.Black else palette.frame.copy(alpha = 0.6f)))
+        Box(Modifier.size(20.dp).clip(CircleShape).background(if (on) LocalPhoneColors.current.onAccent else palette.frame.copy(alpha = 0.6f)))
     }
 }

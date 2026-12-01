@@ -2,6 +2,7 @@ package org.lcarsng.clock.phone
 
 import android.app.Application
 import android.content.Context
+import android.content.res.Configuration
 import org.lcarsng.clock.data.ClockConfig
 import org.lcarsng.clock.data.ClockHost
 import org.lcarsng.clock.data.ClockRepository
@@ -20,7 +21,24 @@ class PhoneApplication : Application(), ClockHost {
         // Auch ohne geöffnete App: alle 30 Minuten und bei jeder Änderung im Kalender des Systems
         // neu lesen und an die Uhr geben (Plan Datenquelle, Phase 3). Bleibt bestehen, wenn schon geplant.
         ClockRepository.schedule(this)
+        night = isNight(resources.configuration)
     }
+
+    /** Zuletzt gesehener Modus (hell/dunkel) des Systems. */
+    private var night = false
+
+    // Wechselt das System zwischen hell und dunkel, das Widget gleich neu zeichnen (seine Uhr ist ein
+    // fertiges Bild in den Farben von PhoneColors); läuft die App nicht, holt WidgetWorker es nach.
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        val now = isNight(newConfig)
+        if (now != night) {
+            night = now
+            ClockWidget.requestUpdate(this)
+        }
+    }
+
+    private fun isNight(c: Configuration) = c.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
 
     override val clockConfig by lazy {
         ClockConfig(

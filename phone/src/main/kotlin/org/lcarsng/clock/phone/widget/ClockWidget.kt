@@ -130,12 +130,14 @@ class ClockWidget : GlanceAppWidget() {
  * Zeiten im Akzent system_accent1_200, Titel weiß; Zeiger und Kalenderfarben bleiben. Wahl des
  * Users 30.11.2026, Variante C der Matrix docs/theme/2026-11-30_handy-widget-farben.png im
  * privaten Repo (dort auch Navy wie die App, B nur die Fläche, D dunklere Fläche). Seit 01.12.2026
- * dieselben wie die Kästen der App (PhoneColors). Ein neues Hintergrundbild kommt mit dem nächsten
- * Neuzeichnen an (spätestens 15 Minuten).
+ * dieselben wie die Kästen der App (PhoneColors), im hellen Modus hell (Fläche system_accent2_50,
+ * Akzent accent1_600, Titel neutral1_900). Ein neues Hintergrundbild kommt mit dem nächsten
+ * Neuzeichnen an (spätestens 15 Minuten), ein Wechsel hell/dunkel bei laufender App sofort
+ * (PhoneApplication.onConfigurationChanged).
  */
 data class WidgetColors(val background: Color, val frame: Color, val text: Color) {
     companion object {
-        fun of(context: Context) = PhoneColors.of(context).let { WidgetColors(background = it.card, frame = it.accent, text = Color(0xFFFEFEFE)) }
+        fun of(context: Context) = PhoneColors.of(context).let { WidgetColors(background = it.card, frame = it.accent, text = it.text) }
     }
 }
 
@@ -210,7 +212,7 @@ private fun Content(entries: List<Entry>, now: Long, colors: WidgetColors) {
 private fun ClockImage(entries: List<Entry>, now: Long, colors: WidgetColors, size: Dp) {
     val context = LocalContext.current
     val px = (size.value * context.resources.displayMetrics.density).toInt().coerceAtLeast(1)
-    val palette = ClockPalette(background = colors.background, frame = colors.frame, marks = CalendarColors.marks.mapValues { Color(it.value) })
+    val palette = ClockPalette(background = colors.background, frame = colors.frame, text = colors.text, marks = CalendarColors.marks.mapValues { Color(it.value) })
     val bitmap = ClockImage.render(context, px, entries, now, ClockView.HALF, palette, fontScale = FONT_SCALE, showTime = false)
     Image(ImageProvider(bitmap), contentDescription = null, modifier = GlanceModifier.size(size))
 }
