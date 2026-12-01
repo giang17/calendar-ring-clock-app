@@ -28,7 +28,7 @@ class PhoneApplication : Application(), ClockHost {
     private var night = false
 
     // Wechselt das System zwischen hell und dunkel, das Widget gleich neu zeichnen (seine Uhr ist ein
-    // fertiges Bild in den Farben von PhoneColors); läuft die App nicht, holt WidgetWorker es nach.
+    // fertiges Bild in den Farben von PhoneColors); ruht die App, tut es ThemeChangeWorker.
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         val now = isNight(newConfig)

@@ -254,12 +254,14 @@ class ClockWidgetReceiver : GlanceAppWidgetReceiver() {
             WidgetWorker.PERIODIC, ExistingPeriodicWorkPolicy.KEEP,
             PeriodicWorkRequestBuilder<WidgetWorker>(15, TimeUnit.MINUTES).build(),
         )
+        ThemeChangeWorker.enqueue(context, ExistingWorkPolicy.KEEP)
     }
 
     /** Das letzte Widget entfernt: nichts mehr planen. */
     override fun onDisabled(context: Context) {
         super.onDisabled(context)
         WorkManager.getInstance(context).cancelUniqueWork(WidgetWorker.PERIODIC)
+        WorkManager.getInstance(context).cancelUniqueWork(ThemeChangeWorker.WORK)
     }
 }
 
@@ -267,11 +269,45 @@ class ClockWidgetReceiver : GlanceAppWidgetReceiver() {
 class WidgetWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         ClockWidget().updateAll(applicationContext)
+        // Widgets von vor dem 01.12.2026 haben den Auslöser für hell/dunkel noch nicht.
+        ThemeChangeWorker.enqueue(applicationContext, ExistingWorkPolicy.KEEP)
         return Result.success()
     }
 
     companion object {
         const val PERIODIC = "widget"
         const val NOW = "widget-now"
+    }
+}
+
+/**
+ * Zeichnet die Widgets neu, sobald das System zwischen hell und dunkel wechselt oder neue Farben aus
+ * dem Hintergrundbild nimmt (WorkManager mit Auslöser auf die Einstellungen ui_night_mode und
+ * theme_customization_overlay_packages), auch wenn die App ruht: Motorola friert sie ein
+ * (moto_freezer), onConfigurationChanged kam dann nicht an (gemessen 01.12.2026). Danach wartet er
+ * auf den nächsten Wechsel. Ein Wechsel nach Zeitplan (Modus AUTO) ändert die Einstellung nicht,
+ * dann zieht WidgetWorker binnen 15 Minuten nach.
+ */
+class ThemeChangeWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+    override suspend fun doWork(): Result {
+        ClockWidget().updateAll(applicationContext)
+        enqueue(applicationContext, ExistingWorkPolicy.APPEND_OR_REPLACE)
+        return Result.success()
+    }
+
+    companion object {
+        const val WORK = "widget-theme"
+
+        fun enqueue(context: Context, policy: ExistingWorkPolicy) {
+            val constraints = androidx.work.Constraints.Builder()
+                .addContentUriTrigger(android.provider.Settings.Secure.getUriFor("ui_night_mode"), false)
+                .addContentUriTrigger(android.provider.Settings.Secure.getUriFor("theme_customization_overlay_packages"), false)
+                .setTriggerContentUpdateDelay(java.time.Duration.ofSeconds(1))
+                .setTriggerContentMaxDelay(java.time.Duration.ofSeconds(5))
+                .build()
+            WorkManager.getInstance(context).enqueueUniqueWork(
+                WORK, policy, OneTimeWorkRequestBuilder<ThemeChangeWorker>().setConstraints(constraints).build(),
+            )
+        }
     }
 }
