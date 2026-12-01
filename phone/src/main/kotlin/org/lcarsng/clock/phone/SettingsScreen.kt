@@ -130,7 +130,8 @@ internal fun SettingsScreen(
     val context = LocalContext.current
     val texts = ClockTexts.of()
     val settings = remember { CalendarSettings(context) }
-    val palette = remember(background) { ClockPalette(background = background, marks = CalendarColors.marks.mapValues { Color(it.value) }) }
+    val accent = LocalPhoneColors.current.accent
+    val palette = remember(background, accent) { ClockPalette(background = background, frame = accent, marks = CalendarColors.marks.mapValues { Color(it.value) }) }
 
     var devices by remember { mutableStateOf<List<DeviceCalendar>?>(null) }
     var choices by remember { mutableStateOf<List<CalendarChoice>>(emptyList()) }
@@ -206,7 +207,7 @@ internal fun SettingsScreen(
     Column(
         Modifier
             .fillMaxSize()
-            .background(palette.background)
+            .background(LocalPhoneColors.current.outer)
             .safeDrawingPadding()
             .padding(gap),
         verticalArrangement = Arrangement.spacedBy(gap),

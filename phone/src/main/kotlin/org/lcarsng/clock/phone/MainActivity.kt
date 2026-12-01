@@ -49,6 +49,8 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -95,7 +97,6 @@ import org.lcarsng.clock.data.Status
 import org.lcarsng.clock.data.Wall
 import org.lcarsng.clock.data.statusNote
 import org.lcarsng.clock.face.Antonio
-import org.lcarsng.clock.face.CardBackground
 import org.lcarsng.clock.face.Clock
 import org.lcarsng.clock.face.ClockFace
 import org.lcarsng.clock.face.ClockGeometry
@@ -134,7 +135,8 @@ private val SPACE = Color(0xFF001B33)
  * an), view (24, 12, 1), scale (Schrift, Vorgabe FONT_SCALE), bg (space, black statt der
  * Kartenfläche), logo (marktext: mit Marke wie bis 29.11.2026); nur im Debug-Build demo (Beispieltag DemoDay statt der Termine), select
  * (Titel eines Eintrags, der gewählt erscheint) und screen = settings (Einstellungen, mit demo die
- * Beispiel-Kalender; open = Platz des aufgeklappten Kalenders, more = erweiterte Felder).
+ * Beispiel-Kalender; open = Platz des aufgeklappten Kalenders, more = erweiterte Felder) und colors
+ * (fixed, surface, accent: andere Farben zum Vergleich, PhoneColors.of).
  *
  * Seit 29.11.2026 (Plan Datenquelle, Phase 2) kommen die Termine aus dem Kalender des Handys; das
  * Zahnrad in der Leiste öffnet die Einstellungen (SettingsScreen: Quelle, Kalender, Farben, Dienst).
@@ -170,11 +172,14 @@ class MainActivity : ComponentActivity() {
             else -> ClockView.HALF
         }
         val scale = extras?.getFloat("scale", FONT_SCALE) ?: FONT_SCALE
+        // Farben aus dem Hintergrundbild (User 01.12.2026); nur Debug colors = fixed, surface, accent zum Vergleich.
+        val fixed = PhoneColors.of(this, if (BuildConfig.DEBUG) extras?.getString("colors") else null)
         val background = when (extras?.getString("bg")) {
             "space" -> SPACE
             "black" -> Color.Black
-            else -> CARD_BG
+            else -> fixed.card
         }
+        val colors = if (background == fixed.card) fixed else fixed.copy(outer = background)
         // showcase: der ausgedachte Tag für README und Store (ShowcaseDay) statt DemoDay.
         val showcase = BuildConfig.DEBUG && extras?.getBoolean("showcase", false) == true
         val demo = showcase || BuildConfig.DEBUG && extras?.getBoolean("demo", false) == true
@@ -190,7 +195,11 @@ class MainActivity : ComponentActivity() {
         // Nur Debug, für Bildschirmfotos des Widgets (#3): widget = showcase zeigt dort den
         // ausgedachten Tag (mit now zu fester Zeit), widget = live wieder den Kalender.
         if (BuildConfig.DEBUG) extras?.getString("widget")?.let { ClockWidget.setShowcase(this, it == "showcase", extras.getString("now")) }
-        setContent { PhoneApp(fixedNow, startView, scale, background, demo, select, logo, startSettings, openAt, more, showcase) }
+        setContent {
+            CompositionLocalProvider(LocalPhoneColors provides colors) {
+                PhoneApp(fixedNow, startView, scale, background, demo, select, logo, startSettings, openAt, more, showcase)
+            }
+        }
     }
 }
 
@@ -381,7 +390,8 @@ fun PhoneClockScreen(
     }
     val note = if (demo) null else statusNote(state, now)
 
-    val palette = remember(background) { ClockPalette(background = background, marks = CalendarColors.marks.mapValues { Color(it.value) }) }
+    val accent = LocalPhoneColors.current.accent
+    val palette = remember(background, accent) { ClockPalette(background = background, frame = accent, marks = CalendarColors.marks.mapValues { Color(it.value) }) }
     val listState = rememberLazyListState()
     LaunchedEffect(selected) {
         val index = dayEntries.indexOf(selected)
@@ -454,7 +464,7 @@ fun PhoneClockScreen(
     BoxWithConstraints(
         Modifier
             .fillMaxSize()
-            .background(palette.background)
+            .background(LocalPhoneColors.current.outer)
             .safeDrawingPadding()
             .padding(gap),
     ) {
@@ -488,11 +498,11 @@ internal val GROUP_PAD = 6.dp
  * Linie der Rahmen: --lcars-box-border-color des Themes im Standardkontrast (40 % --lcars-blue
  * auf --lcars-space, die ruhige dunkle Linie der Kästen), Rundung wie --lcars-box-radius-wide.
  */
-internal val GROUP_LINE = Color(0xFF234F82)
+internal val GROUP_LINE: Color @Composable @ReadOnlyComposable get() = LocalPhoneColors.current.line
 internal val GROUP_SHAPE = RoundedCornerShape(10.dp)
 
-/** Fläche der Kästen, der Knöpfe und des ganzen Bildschirms: die der Uhr aus dem Kern. */
-internal val CARD_BG = CardBackground
+/** Fläche der Kästen und der Knöpfe (PhoneColors.card, fest die der Uhr aus dem Kern). */
+internal val CARD_BG: Color @Composable @ReadOnlyComposable get() = LocalPhoneColors.current.card
 
 /** Eine Gruppe im Rahmen, fill = Fläche; der Inhalt bleibt in den Rundungen (clip). */
 @Composable

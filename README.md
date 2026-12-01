@@ -68,7 +68,7 @@ Your app or language is not listed? [Open a New trip source issue](https://githu
   have to get off (on Wear OS 6 an ordinary ongoing notification). Without a paired watch, the phone app
   shows it instead.
 - **Phone app:** the same clock and the list of your day (tap the clock to switch 24 h, 12 h, 1 h; swipe
-  to look ahead); it reads the phone's calendars and sends them to your watch.
+  to look ahead), in the colours of your wallpaper; it reads the phone's calendars and sends them to your watch.
 - **Phone widget** for the home screen: the clock alone when small, with the next appointments when
   wider or larger, in the colours of your wallpaper. It is redrawn every 15 minutes and after each calendar change, so it shows no time
   of day.

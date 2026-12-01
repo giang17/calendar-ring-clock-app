@@ -1,7 +1,8 @@
 <resources>
     <!-- Dunkel ohne Titelleiste; Compose zeichnet von Rand zu Rand (enableEdgeToEdge). Grund
-         wie die Fläche der App (lcars-card-bg des Themes), damit beim Start nichts schwarz aufblitzt. -->
+         wie der der App (PhoneColors.outer, aus dem Hintergrundbild), damit beim Start nichts
+         anders Farbiges aufblitzt. -->
     <style name="Theme.CalendarRingClock" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">@color/card_bg</item>
+        <item name="android:windowBackground">@android:color/system_accent2_900</item>
     </style>
 </resources>

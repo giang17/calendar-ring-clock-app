@@ -1,4 +1,0 @@
-<resources>
-    <!-- lcars-card-bg des Themes (8 % lcars-blue auf lcars-space), wie CARD_BG im Code. -->
-    <color name="card_bg">#FF07253F</color>
-</resources>

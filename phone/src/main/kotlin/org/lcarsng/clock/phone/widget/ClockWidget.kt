@@ -58,6 +58,7 @@ import org.lcarsng.clock.face.Entry
 import org.lcarsng.clock.phone.BuildConfig
 import org.lcarsng.clock.phone.FONT_SCALE
 import org.lcarsng.clock.phone.MainActivity
+import org.lcarsng.clock.phone.PhoneColors
 import org.lcarsng.clock.phone.R
 import org.lcarsng.clock.phone.timeLabel
 import java.time.LocalDateTime
@@ -128,16 +129,13 @@ class ClockWidget : GlanceAppWidget() {
  * Widget von Google Kalender. Fläche system_accent2_800 (dieselbe wie dort), Ziffern, Linien und
  * Zeiten im Akzent system_accent1_200, Titel weiß; Zeiger und Kalenderfarben bleiben. Wahl des
  * Users 30.11.2026, Variante C der Matrix docs/theme/2026-11-30_handy-widget-farben.png im
- * privaten Repo (dort auch Navy wie die App, B nur die Fläche, D dunklere Fläche). Ein neues
- * Hintergrundbild kommt mit dem nächsten Neuzeichnen an (spätestens 15 Minuten).
+ * privaten Repo (dort auch Navy wie die App, B nur die Fläche, D dunklere Fläche). Seit 01.12.2026
+ * dieselben wie die Kästen der App (PhoneColors). Ein neues Hintergrundbild kommt mit dem nächsten
+ * Neuzeichnen an (spätestens 15 Minuten).
  */
 data class WidgetColors(val background: Color, val frame: Color, val text: Color) {
     companion object {
-        fun of(context: Context) = WidgetColors(
-            background = Color(context.getColor(android.R.color.system_accent2_800)),
-            frame = Color(context.getColor(android.R.color.system_accent1_200)),
-            text = Color(0xFFFEFEFE),
-        )
+        fun of(context: Context) = PhoneColors.of(context).let { WidgetColors(background = it.card, frame = it.accent, text = Color(0xFFFEFEFE)) }
     }
 }
 
