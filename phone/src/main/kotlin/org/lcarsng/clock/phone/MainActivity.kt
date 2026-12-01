@@ -181,7 +181,8 @@ class MainActivity : ComponentActivity() {
             "black" -> Color.Black
             else -> fixed.card
         }
-        val colors = if (background == fixed.card) fixed else fixed.copy(outer = background)
+        val base = if (background == fixed.card) fixed else fixed.copy(outer = background)
+        val colors = if (BuildConfig.DEBUG) base.copy(ink = PhoneColors.ink(base, extras?.getString("ink"))) else base
         // showcase: der ausgedachte Tag für README und Store (ShowcaseDay) statt DemoDay.
         val showcase = BuildConfig.DEBUG && extras?.getBoolean("showcase", false) == true
         val demo = showcase || BuildConfig.DEBUG && extras?.getBoolean("demo", false) == true
@@ -394,7 +395,7 @@ fun PhoneClockScreen(
 
     val colors = LocalPhoneColors.current
     val palette = remember(background, colors) {
-        ClockPalette(background = background, frame = colors.accent, text = colors.text, marks = CalendarColors.marks.mapValues { Color(it.value) })
+        ClockPalette(background = background, frame = colors.accent, text = colors.text, marks = CalendarColors.marks.mapValues { Color(it.value) }, markInk = colors.ink)
     }
     val listState = rememberLazyListState()
     LaunchedEffect(selected) {

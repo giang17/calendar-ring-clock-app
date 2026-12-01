@@ -54,6 +54,11 @@ data class ClockPalette(
     val marks: Map<String, Color> = emptyMap(),
     /** Deckkraft des Vergangenen (dimPast), wie --lcars-clock-past-opacity. */
     val pastOpacity: Float = 0.4f,
+    /**
+     * Schrift in der Farbe eines Kalenders (der Schritt einer Fahrt in der Mitte) aus dieser Farbe;
+     * Vorgabe unverändert. Auf heller Fläche gehen helle Kalenderfarben sonst unter.
+     */
+    val markInk: (Color) -> Color = { it },
 ) {
     fun mark(name: String): Color = marks[name] ?: fallbackMark
 }
@@ -250,7 +255,7 @@ fun DrawScope.drawClock(
     // Kasten durch und es zählt nicht für den Platz der Bahnen), darunter der Schritt
     // mit seiner Mitte auf halbem Weg zum Kreis (R / 2). Die Mitte selbst bleibt frei für
     // den Zeiger.
-    val stepColor = if (centre.step != null) palette.mark(centre.stepMark) else palette.frame
+    val stepColor = if (centre.step != null) palette.markInk(palette.mark(centre.stepMark)) else palette.frame
     val k = fontScale.toDouble()
     fun h(t: TextLayoutResult): Double = t.size.height.toDouble() / unit
     fun fb(t: TextLayoutResult): Double = t.firstBaseline.toDouble() / unit

@@ -135,9 +135,9 @@ class ClockWidget : GlanceAppWidget() {
  * Neuzeichnen an (spätestens 15 Minuten), ein Wechsel hell/dunkel bei laufender App sofort
  * (PhoneApplication.onConfigurationChanged).
  */
-data class WidgetColors(val background: Color, val frame: Color, val text: Color) {
+data class WidgetColors(val background: Color, val frame: Color, val text: Color, val ink: (Color) -> Color = { it }) {
     companion object {
-        fun of(context: Context) = PhoneColors.of(context).let { WidgetColors(background = it.card, frame = it.accent, text = it.text) }
+        fun of(context: Context) = PhoneColors.of(context).let { WidgetColors(background = it.card, frame = it.accent, text = it.text, ink = it.ink) }
     }
 }
 
@@ -212,7 +212,7 @@ private fun Content(entries: List<Entry>, now: Long, colors: WidgetColors) {
 private fun ClockImage(entries: List<Entry>, now: Long, colors: WidgetColors, size: Dp) {
     val context = LocalContext.current
     val px = (size.value * context.resources.displayMetrics.density).toInt().coerceAtLeast(1)
-    val palette = ClockPalette(background = colors.background, frame = colors.frame, text = colors.text, marks = CalendarColors.marks.mapValues { Color(it.value) })
+    val palette = ClockPalette(background = colors.background, frame = colors.frame, text = colors.text, marks = CalendarColors.marks.mapValues { Color(it.value) }, markInk = colors.ink)
     val bitmap = ClockImage.render(context, px, entries, now, ClockView.HALF, palette, fontScale = FONT_SCALE, showTime = false)
     Image(ImageProvider(bitmap), contentDescription = null, modifier = GlanceModifier.size(size))
 }

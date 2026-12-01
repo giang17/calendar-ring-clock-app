@@ -15,7 +15,9 @@ import org.lcarsng.clock.face.CardBackground
  * - dunkel (seit 01.12.2026, Wahl des Users, Variante D der Matrix docs/theme/2026-12-01_handy-app-farben.png
  *   im privaten Repo): Kästen system_accent2_800, Grund eine Stufe dunkler (900), Akzent accent1_200;
  * - hell (seit 01.12.2026, Variante B der Matrix docs/theme/2026-12-01_handy-app-hell-varianten.png):
- *   Kästen system_accent2_50, Grund eine Stufe dunkler (100), Akzent accent1_600, Schrift neutral1_900.
+ *   Kästen system_accent2_50, Grund eine Stufe dunkler (100), Akzent accent1_600, Schrift neutral1_900;
+ *   der Schritt in der Mitte im Akzent statt in der Farbe des Kalenders (Variante A der Matrix
+ *   docs/theme/2026-12-01_handy-schritt-schrift-varianten.png, helle Kalenderfarben gingen unter).
  * Die Tonstufen von system_accent* sind fest (50 ≈ Ton 95, 900 ≈ Ton 10), darum die Wahl nach dem Modus.
  */
 data class PhoneColors(
@@ -29,6 +31,8 @@ data class PhoneColors(
     val onAccent: Color = Color.Black,
     /** Helle Fläche: dunkle Symbole in Status- und Navigationsleiste. */
     val light: Boolean = false,
+    /** Schrift in einer Kalenderfarbe (Schritt in der Mitte), ClockPalette.markInk. */
+    val ink: (Color) -> Color = { it },
 ) {
     companion object {
         /**
@@ -41,7 +45,7 @@ data class PhoneColors(
         /**
          * Die Farben aus dem Hintergrundbild für den Modus des Systems. variant nur für Vergleiche im
          * Debug-Build: fixed = Navy wie bis 30.11.2026, surface, accent (dunkel, B und C der ersten
-         * Matrix), dark = dunkel auch im hellen Modus, lightA, lightC (hell, A und C der zweiten).
+         * Matrix), dark und light unabhängig vom Modus, lightA, lightC (hell, A und C der zweiten).
          */
         fun of(context: Context, variant: String? = null): PhoneColors {
             fun system(id: Int) = Color(context.getColor(id))
@@ -54,7 +58,7 @@ data class PhoneColors(
                 text = system(android.R.color.system_neutral1_900),
                 onAccent = system(android.R.color.system_accent1_0),
                 light = true,
-            )
+            ).let { it.copy(ink = { _ -> it.accent }) }
             val surface = Fixed.copy(
                 card = system(android.R.color.system_accent2_800),
                 outer = system(android.R.color.system_accent2_800),
@@ -67,10 +71,24 @@ data class PhoneColors(
                 "surface" -> surface
                 "accent" -> accent
                 "dark" -> dark
+                "light" -> light
                 "lightA" -> light.copy(outer = light.card)
                 "lightC" -> light.copy(card = system(android.R.color.system_neutral1_10))
                 else -> if (night) dark else light
             }
+        }
+
+        /**
+         * Nur Debug, für die Matrix der Schrift in der Mitte (01.12.2026): mark = Farbe des Kalenders
+         * (dunkel die Vorgabe), accent = Akzent (hell die Vorgabe), text = Schrift, deep = Farbe des
+         * Kalenders, dunkler.
+         */
+        fun ink(colors: PhoneColors, name: String?): (Color) -> Color = when (name) {
+            "accent" -> { _ -> colors.accent }
+            "text" -> { _ -> colors.text }
+            "deep" -> { c -> androidx.compose.ui.graphics.lerp(c, Color.Black, 0.45f) }
+            "mark" -> { c -> c }
+            else -> colors.ink
         }
     }
 }
