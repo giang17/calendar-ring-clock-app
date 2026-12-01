@@ -30,6 +30,11 @@ permission: the phone app sends your calendar only to your own watch.
     <td align="center"><img src="docs/screenshots/phone-3-settings.png" width="230" alt="Phone: settings"><br><sub>Choose calendars, mark your shift</sub></td>
   </tr>
 </table>
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/phone-4-landscape-settings.png" width="720" alt="Phone in landscape: settings next to the clock"><br><sub>In landscape, the settings open next to the clock. The colours follow your wallpaper.</sub></td>
+  </tr>
+</table>
 
 <sub>The screenshots show a made-up day (debug builds only: start the app with <code>--ez showcase true</code>).</sub>
 
