@@ -17,14 +17,22 @@ internal data class RawTrip(val legs: List<RawLeg>, val to: String)
 
 private fun ml(pattern: String, vararg options: RegexOption) = Regex(pattern, setOf(RegexOption.MULTILINE, *options))
 
-/** Auskunft auf vrs.de (.ics): „ab 01:47 … (Linie: N8, Richtung: …)“, „an 02:23 …“, Ziel hinter „»“. */
+/**
+ * Auskunft auf vrs.de (.ics): „ab 01:47 … (Linie: N8, Richtung: …)“, „an 02:23 …“, Ziel hinter „»“.
+ * Englisch (echter Eintrag vom 01.12.2026): „dep 12:47 …(Line: 606, Direction: …)“, „dep … (Walk)“,
+ * „arr 12:49 …“; die Steige bleiben deutsch („(Gleis 5)“).
+ */
 internal object VrsWebReader : TripReader {
-    private val DEPARTURE = ml("^ab (\\d{1,2}):(\\d{2}) (.+?)\\s*(?:\\((Fußweg)\\)|\\(Linie: ([^,)]+), Richtung: ([^)]+)\\))\\s*$")
-    private val ARRIVAL = ml("^an (\\d{1,2}):(\\d{2})\\b")
+    private val DEPARTURE = ml(
+        "^(?:ab|dep) (\\d{1,2}):(\\d{2}) (.+?)\\s*" +
+            "(?:\\((Fußweg|Walk)\\)|\\((?:Linie|Line): ([^,)]+), (?:Richtung|Direction): ([^)]+)\\))\\s*$",
+    )
+    private val ARRIVAL = ml("^(?:an|arr) (\\d{1,2}):(\\d{2})\\b")
     private val TO = ml("» (.+)$")
+    private val SIGNS = listOf("(Fußweg)", "(Linie:", "(Walk)", "(Line:")
 
     override fun read(text: String, start: Long, end: Long): RawTrip? {
-        if (!text.contains("(Fußweg)") && !text.contains("(Linie:")) return null
+        if (SIGNS.none { text.contains(it) }) return null
         val departures = DEPARTURE.findAll(text).toList()
         if (departures.isEmpty()) return null
         val arrivals = ARRIVAL.findAll(text).toList()
@@ -33,7 +41,7 @@ internal object VrsWebReader : TripReader {
         for (d in departures) {
             val arrival = arrivals.firstOrNull { it.range.first > d.range.first } ?: return null
             legs += TripText.leg(
-                if (d.groups[4]?.value == "Fußweg") "walk" else "ride",
+                if (d.groups[4] != null) "walk" else "ride",
                 clock.at(d.groupValues[1], d.groupValues[2]),
                 clock.at(arrival.groupValues[1], arrival.groupValues[2]),
                 d.groupValues[3],

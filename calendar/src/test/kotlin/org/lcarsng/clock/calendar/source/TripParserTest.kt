@@ -488,6 +488,56 @@ Dauer: 4h 26min
         1796040840L to 1796056800L,
     )
 
+    /**
+     * vrs.de auf Englisch (echter Eintrag vom 01.12.2026, Orte unkenntlich): „dep“/„arr“, „(Walk)“,
+     * „(Line: …, Direction: …)“; hinter „arr“ wie deutsch alle bisherigen Halte aneinander. Die 66
+     * kommt laut Export um 12:59 an, wenn sie abfährt (so im Export, die Etappe dauert 0 Minuten).
+     */
+    @Test
+    fun vrsWebEnglisch() = check(
+        """
+Musterweg, Bonn - Musterdorf » Köln Messe/Deutz Bf (Gleis 5), Köln - Deutz
+Date: 12/01/2026
+---
+dep 12:40 Musterweg, Bonn - Musterdorf (Walk)
+arr 12:47 Köln Messe/Deutz Bf (Gleis 5), Köln - DeutzGoetheallee, Bonn - Musterdorf
+
+dep 12:47 Goetheallee, Bonn - Musterdorf(Line: 606, Direction: Hardtberg Klinikum)
+arr 12:49 Köln Messe/Deutz Bf (Gleis 5), Köln - DeutzGoetheallee, Bonn - MusterdorfKonrad-Adenauer-Platz (Bussteig F), Bonn - Musterdorf
+
+dep 12:57 Konrad-Adenauer-Platz (Bussteig F), Bonn - Musterdorf (Walk)
+arr 12:59 Köln Messe/Deutz Bf (Gleis 5), Köln - DeutzGoetheallee, Bonn - MusterdorfKonrad-Adenauer-Platz (Bussteig F), Bonn - MusterdorfKonrad-Adenauer-Platz (Bahnsteig A), Bonn - Musterdorf
+
+dep 12:59 Konrad-Adenauer-Platz (Bahnsteig A), Bonn - Musterdorf(Line: 66, Direction: Siegburg Bf)
+arr 12:59 Köln Messe/Deutz Bf (Gleis 5), Köln - DeutzGoetheallee, Bonn - MusterdorfKonrad-Adenauer-Platz (Bussteig F), Bonn - MusterdorfKonrad-Adenauer-Platz (Bahnsteig A), Bonn - MusterdorfSiegburg Bf (U) (Gleis 11), Siegburg
+
+dep 13:14 Siegburg Bf (U) (Gleis 11), Siegburg (Walk)
+arr 13:16 Köln Messe/Deutz Bf (Gleis 5), Köln - DeutzGoetheallee, Bonn - MusterdorfKonrad-Adenauer-Platz (Bussteig F), Bonn - MusterdorfKonrad-Adenauer-Platz (Bahnsteig A), Bonn - MusterdorfSiegburg Bf (U) (Gleis 11), SiegburgSiegburg/Bonn (Gleis 1), Siegburg
+
+dep 13:16 Siegburg/Bonn (Gleis 1), Siegburg(Line: RE9, Direction: Aachen Hbf)
+arr 13:33 Köln Messe/Deutz Bf (Gleis 5), Köln - DeutzGoetheallee, Bonn - MusterdorfKonrad-Adenauer-Platz (Bussteig F), Bonn - MusterdorfKonrad-Adenauer-Platz (Bahnsteig A), Bonn - MusterdorfSiegburg Bf (U) (Gleis 11), SiegburgSiegburg/Bonn (Gleis 1), SiegburgKöln Messe/Deutz Bf (Gleis 5), Köln - Deutz
+
+---
+Duration: 53 min, Changes: 2
+
+All information is issued without liability. All rights to make timetable changes reserved. Please check the current timetable shortly before travel.
+        """.trimIndent(),
+        1796128855,
+        1796131980,
+        Journey(
+            listOf(
+                Leg(1796128855, 1796129220, "walk", "", "", "Musterweg", ""),
+                Leg(1796129220, 1796129340, "ride", "606", "Hardtberg Klinikum", "Goetheallee", ""),
+                Leg(1796129820, 1796129940, "walk", "", "", "Konrad-Adenauer-Platz", "F"),
+                Leg(1796129940, 1796129940, "ride", "66", "Siegburg Bf", "Konrad-Adenauer-Platz", "A"),
+                Leg(1796130840, 1796130960, "walk", "", "", "Siegburg Bf (U)", "11"),
+                Leg(1796130960, 1796131980, "ride", "RE9", "Aachen Hbf", "Siegburg/Bonn", "1"),
+            ),
+            "Köln Messe/Deutz Bf",
+        ),
+        1796128855L to 1796131980L,
+    )
+
     @Test
     fun vrsWebMitternacht() = check(
         """
