@@ -5,4 +5,12 @@
     <string name="slot_lane2">轨道 2</string>
     <string name="slot_lane3">轨道 3</string>
     <string name="slot_step">下一步</string>
+    <string name="color_label">颜色</string>
+    <string name="color_blue">浅蓝</string>
+    <string name="color_beige">米色</string>
+    <string name="color_green">绿色</string>
+    <string name="color_peach">桃色</string>
+    <string name="color_pink">粉色</string>
+    <string name="color_lavender">薰衣草紫</string>
+    <string name="color_grey">灰色</string>
 </resources>

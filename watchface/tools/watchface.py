@@ -77,14 +77,38 @@ DATE_LANGS = (
 ASCENT, DESCENT = 1.155, 0.140
 LINE = ASCENT + DESCENT
 
-# Farben (ClockPalette, CardBackground; Ruhemodus wie app/…/MainActivity.kt)
-CARD = "#FF07253F"
-PAST = "#9907253F"  # Kartenfläche mit 0,6 über dem Vergangenen (1 − pastOpacity 0,4)
-FRAME = "#FFA7D4FF"
+# Farben (ClockPalette; Ruhemodus wie app/…/MainActivity.kt). Seit 03.12.2026 (Wahl des Users,
+# Variante D der Matrix docs/theme/2026-12-03_uhr-dynamische-farben.png im privaten Repo) schwarz
+# statt der Kartenfläche (#07253F); die Farbe des Rahmens wählt der Nutzer im Editor des
+# Zifferblatts (ACCENTS), denn WFF kennt das Farbthema der Uhr nicht (keine Datenquelle dafür).
+CARD = "#FF000000"
+PAST = "#99000000"  # Grund mit 0,6 über dem Vergangenen (1 − pastOpacity 0,4)
 TEXT = "#FFFEFEFE"
 HAND = "#FFFF3B4F"
-FRAME_LINE = "#2EA7D4FF"  # frame mit 0,18
-DATE_BOX = "#B307253F"  # Kartenfläche mit 0,7 (DATE_OPACITY)
+DATE_BOX = "#B3000000"  # Grund mit 0,7 (DATE_OPACITY)
+
+# Farben des Rahmens zur Wahl im Editor (ColorConfiguration „accent“): Name der Zeichenkette und
+# Farbe. Hellblau wie bisher zuerst (Vorgabe); Beige wie system_accent1_200 der Pixel Watch 5 im
+# Preset #CFC6B4 (gemessen 03.12.2026). Je Option vier Töne: Rahmen, Linien 0,18, lange Striche
+# 0,9, kurze Striche 0,4 (FRAME, FRAME_LINE, TICK_MAJOR, TICK_MINOR).
+ACCENTS = [
+    ("color_blue", "A7D4FF"),
+    ("color_beige", "C2B79D"),
+    ("color_green", "A8D5A2"),
+    ("color_peach", "FFB59A"),
+    ("color_pink", "F2B8C6"),
+    ("color_lavender", "C9BEFF"),
+    ("color_grey", "D3D3D6"),
+]
+FRAME, FRAME_LINE, TICK_MAJOR, TICK_MINOR = (f"[CONFIGURATION.accent.{n}]" for n in range(4))
+
+
+def accent_config():
+    options = "\n".join(
+        f'      <ColorOption id="{n}" displayName="@string/{name}" colors="#FF{rgb} #2E{rgb} #E6{rgb} #66{rgb}"/>'
+        for n, (name, rgb) in enumerate(ACCENTS))
+    return (f'  <UserConfigurations>\n    <ColorConfiguration id="accent" displayName="@string/color_label" defaultValue="0">\n'
+            f"{options}\n    </ColorConfiguration>\n  </UserConfigurations>")
 
 # Ruhemodus: Deckkraft 0–255 (frame 0,6, text 0,7, hand 0,8, Bögen 0,55)
 A_FRAME, A_TEXT, A_HAND, A_MARKS = 153, 178, 204, 140
@@ -130,7 +154,7 @@ def build():
     out = []
     add = out.append
 
-    # Grund: Kartenfläche wach, schwarz im Ruhemodus (Grund der Szene).
+    # Grund: schwarz (seit 03.12.2026, vorher die Kartenfläche), im Ruhemodus der Grund der Szene.
     add(f"""    <PartDraw x="0" y="0" width="{SIZE}" height="{SIZE}" name="Background">
       <Variant mode="AMBIENT" target="alpha" value="0"/>
       <Rectangle x="0" y="0" width="{SIZE}" height="{SIZE}"><Fill color="{CARD}"/></Rectangle>
@@ -145,7 +169,7 @@ def build():
         r0, r1 = R + 5, R + (15 if major else 10)
         sx, sy = C + r0 * math.sin(a), C - r0 * math.cos(a)
         ex, ey = C + r1 * math.sin(a), C - r1 * math.cos(a)
-        color = "#E6A7D4FF" if major else "#66A7D4FF"
+        color = TICK_MAJOR if major else TICK_MINOR
         lines.append(f"""      <Line startX="{f(sx)}" startY="{f(sy)}" endX="{f(ex)}" endY="{f(ey)}"><Stroke color="{color}" thickness="{2.5 if major else 1.2}" cap="ROUND"/></Line>""")
     add(f"""    <PartDraw x="0" y="0" width="{SIZE}" height="{SIZE}" name="Dial">
       <Variant mode="AMBIENT" target="alpha" value="{A_FRAME}"/>
@@ -179,8 +203,8 @@ def build():
       <Complication type="EMPTY"/>
     </ComplicationSlot>""")
 
-    # Vergangenes gedimmt wie in der App (dimPast, pastOpacity 0,4), nur wach: ein Ring in der
-    # Kartenfläche mit 60 % Deckkraft über allen Bahnen, vom Beginn der Hälfte (0 bzw. 12 Uhr) bis
+    # Vergangenes gedimmt wie in der App (dimPast, pastOpacity 0,4), nur wach: ein Ring im
+    # Grund mit 60 % Deckkraft über allen Bahnen, vom Beginn der Hälfte (0 bzw. 12 Uhr) bis
     # jetzt. Auf der einfarbigen Fläche ergibt das genau die 40 % der App (0,6 · Grund + 0,4 ·
     # Bogen über Grund).
     inner = R - (LANES - 1) * LANE_STEP - WIDTH / 2 - 1
@@ -312,6 +336,7 @@ def build():
 <WatchFace width="{SIZE}" height="{SIZE}" clipShape="CIRCLE">
   <Metadata key="CLOCK_TYPE" value="ANALOG"/>
   <Metadata key="PREVIEW_TIME" value="17:20:00"/>
+{accent_config()}
   <Scene backgroundColor="#FF000000">
 {body}
   </Scene>

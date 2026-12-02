@@ -41,8 +41,11 @@ object Lanes {
     /**
      * Farbe der Lücken: fast durchsichtig statt 0 — das Zifferblatt liest die Farben als Hex-Text,
      * ein ganz durchsichtiges Schwarz (0) scheitert dort mit „Unknown color“ (Emulator, 27.11.2026).
+     * Bis 03.12.2026 die Kartenfläche mit 6 % (#1007253F); auf dem schwarzen Zifferblatt zeigte das
+     * navyblaue Ringe, darum Schwarz mit 6 %. Mit #01000000 blieb das Zifferblatt auf der Pixel
+     * Watch 5 ganz schwarz, mit #10000000 nicht (03.12.2026).
      */
-    const val GAP = 0x1007253F
+    const val GAP = 0x10000000
 
     /** Deckkraft der Bögen wie in der App (ClockFace: nicht gewählt 0,85). */
     private const val ALPHA = 0.85f

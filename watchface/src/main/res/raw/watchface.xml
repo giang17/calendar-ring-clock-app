@@ -3,48 +3,59 @@
 <WatchFace width="470" height="470" clipShape="CIRCLE">
   <Metadata key="CLOCK_TYPE" value="ANALOG"/>
   <Metadata key="PREVIEW_TIME" value="17:20:00"/>
+  <UserConfigurations>
+    <ColorConfiguration id="accent" displayName="@string/color_label" defaultValue="0">
+      <ColorOption id="0" displayName="@string/color_blue" colors="#FFA7D4FF #2EA7D4FF #E6A7D4FF #66A7D4FF"/>
+      <ColorOption id="1" displayName="@string/color_beige" colors="#FFC2B79D #2EC2B79D #E6C2B79D #66C2B79D"/>
+      <ColorOption id="2" displayName="@string/color_green" colors="#FFA8D5A2 #2EA8D5A2 #E6A8D5A2 #66A8D5A2"/>
+      <ColorOption id="3" displayName="@string/color_peach" colors="#FFFFB59A #2EFFB59A #E6FFB59A #66FFB59A"/>
+      <ColorOption id="4" displayName="@string/color_pink" colors="#FFF2B8C6 #2EF2B8C6 #E6F2B8C6 #66F2B8C6"/>
+      <ColorOption id="5" displayName="@string/color_lavender" colors="#FFC9BEFF #2EC9BEFF #E6C9BEFF #66C9BEFF"/>
+      <ColorOption id="6" displayName="@string/color_grey" colors="#FFD3D3D6 #2ED3D3D6 #E6D3D3D6 #66D3D3D6"/>
+    </ColorConfiguration>
+  </UserConfigurations>
   <Scene backgroundColor="#FF000000">
     <PartDraw x="0" y="0" width="470" height="470" name="Background">
       <Variant mode="AMBIENT" target="alpha" value="0"/>
-      <Rectangle x="0" y="0" width="470" height="470"><Fill color="#FF07253F"/></Rectangle>
+      <Rectangle x="0" y="0" width="470" height="470"><Fill color="#FF000000"/></Rectangle>
     </PartDraw>
     <PartDraw x="0" y="0" width="470" height="470" name="Dial">
       <Variant mode="AMBIENT" target="alpha" value="153"/>
-      <Line startX="235" startY="40" endX="235" endY="30"><Stroke color="#E6A7D4FF" thickness="2.5" cap="ROUND"/></Line>
-      <Line startX="332.5" startY="66.13" endX="335" endY="61.79"><Stroke color="#66A7D4FF" thickness="1.2" cap="ROUND"/></Line>
-      <Line startX="403.87" startY="137.5" endX="408.21" endY="135"><Stroke color="#66A7D4FF" thickness="1.2" cap="ROUND"/></Line>
-      <Line startX="430" startY="235" endX="440" endY="235"><Stroke color="#E6A7D4FF" thickness="2.5" cap="ROUND"/></Line>
-      <Line startX="403.87" startY="332.5" endX="408.21" endY="335"><Stroke color="#66A7D4FF" thickness="1.2" cap="ROUND"/></Line>
-      <Line startX="332.5" startY="403.87" endX="335" endY="408.21"><Stroke color="#66A7D4FF" thickness="1.2" cap="ROUND"/></Line>
-      <Line startX="235" startY="430" endX="235" endY="440"><Stroke color="#E6A7D4FF" thickness="2.5" cap="ROUND"/></Line>
-      <Line startX="137.5" startY="403.87" endX="135" endY="408.21"><Stroke color="#66A7D4FF" thickness="1.2" cap="ROUND"/></Line>
-      <Line startX="66.13" startY="332.5" endX="61.79" endY="335"><Stroke color="#66A7D4FF" thickness="1.2" cap="ROUND"/></Line>
-      <Line startX="40" startY="235" endX="30" endY="235"><Stroke color="#E6A7D4FF" thickness="2.5" cap="ROUND"/></Line>
-      <Line startX="66.13" startY="137.5" endX="61.79" endY="135"><Stroke color="#66A7D4FF" thickness="1.2" cap="ROUND"/></Line>
-      <Line startX="137.5" startY="66.13" endX="135" endY="61.79"><Stroke color="#66A7D4FF" thickness="1.2" cap="ROUND"/></Line>
+      <Line startX="235" startY="40" endX="235" endY="30"><Stroke color="[CONFIGURATION.accent.2]" thickness="2.5" cap="ROUND"/></Line>
+      <Line startX="332.5" startY="66.13" endX="335" endY="61.79"><Stroke color="[CONFIGURATION.accent.3]" thickness="1.2" cap="ROUND"/></Line>
+      <Line startX="403.87" startY="137.5" endX="408.21" endY="135"><Stroke color="[CONFIGURATION.accent.3]" thickness="1.2" cap="ROUND"/></Line>
+      <Line startX="430" startY="235" endX="440" endY="235"><Stroke color="[CONFIGURATION.accent.2]" thickness="2.5" cap="ROUND"/></Line>
+      <Line startX="403.87" startY="332.5" endX="408.21" endY="335"><Stroke color="[CONFIGURATION.accent.3]" thickness="1.2" cap="ROUND"/></Line>
+      <Line startX="332.5" startY="403.87" endX="335" endY="408.21"><Stroke color="[CONFIGURATION.accent.3]" thickness="1.2" cap="ROUND"/></Line>
+      <Line startX="235" startY="430" endX="235" endY="440"><Stroke color="[CONFIGURATION.accent.2]" thickness="2.5" cap="ROUND"/></Line>
+      <Line startX="137.5" startY="403.87" endX="135" endY="408.21"><Stroke color="[CONFIGURATION.accent.3]" thickness="1.2" cap="ROUND"/></Line>
+      <Line startX="66.13" startY="332.5" endX="61.79" endY="335"><Stroke color="[CONFIGURATION.accent.3]" thickness="1.2" cap="ROUND"/></Line>
+      <Line startX="40" startY="235" endX="30" endY="235"><Stroke color="[CONFIGURATION.accent.2]" thickness="2.5" cap="ROUND"/></Line>
+      <Line startX="66.13" startY="137.5" endX="61.79" endY="135"><Stroke color="[CONFIGURATION.accent.3]" thickness="1.2" cap="ROUND"/></Line>
+      <Line startX="137.5" startY="66.13" endX="135" endY="61.79"><Stroke color="[CONFIGURATION.accent.3]" thickness="1.2" cap="ROUND"/></Line>
     </PartDraw>
     <PartText x="205" y="-3" width="60" height="36" name="Numeral12">
       <Variant mode="AMBIENT" target="alpha" value="153"/>
       <Text align="CENTER">
-        <Font family="antonio" size="28" color="#FFA7D4FF"><Template>%s<Parameter expression="[HOUR_0_23] &lt; 12 ? &quot;12&quot; : &quot;24&quot;"/></Template></Font>
+        <Font family="antonio" size="28" color="[CONFIGURATION.accent.0]"><Template>%s<Parameter expression="[HOUR_0_23] &lt; 12 ? &quot;12&quot; : &quot;24&quot;"/></Template></Font>
       </Text>
     </PartText>
     <PartText x="425" y="217" width="60" height="36" name="Numeral3">
       <Variant mode="AMBIENT" target="alpha" value="153"/>
       <Text align="CENTER">
-        <Font family="antonio" size="28" color="#FFA7D4FF"><Template>%s<Parameter expression="[HOUR_0_23] &lt; 12 ? &quot;3&quot; : &quot;15&quot;"/></Template></Font>
+        <Font family="antonio" size="28" color="[CONFIGURATION.accent.0]"><Template>%s<Parameter expression="[HOUR_0_23] &lt; 12 ? &quot;3&quot; : &quot;15&quot;"/></Template></Font>
       </Text>
     </PartText>
     <PartText x="205" y="437" width="60" height="36" name="Numeral6">
       <Variant mode="AMBIENT" target="alpha" value="153"/>
       <Text align="CENTER">
-        <Font family="antonio" size="28" color="#FFA7D4FF"><Template>%s<Parameter expression="[HOUR_0_23] &lt; 12 ? &quot;6&quot; : &quot;18&quot;"/></Template></Font>
+        <Font family="antonio" size="28" color="[CONFIGURATION.accent.0]"><Template>%s<Parameter expression="[HOUR_0_23] &lt; 12 ? &quot;6&quot; : &quot;18&quot;"/></Template></Font>
       </Text>
     </PartText>
     <PartText x="-15" y="217" width="60" height="36" name="Numeral9">
       <Variant mode="AMBIENT" target="alpha" value="153"/>
       <Text align="CENTER">
-        <Font family="antonio" size="28" color="#FFA7D4FF"><Template>%s<Parameter expression="[HOUR_0_23] &lt; 12 ? &quot;9&quot; : &quot;21&quot;"/></Template></Font>
+        <Font family="antonio" size="28" color="[CONFIGURATION.accent.0]"><Template>%s<Parameter expression="[HOUR_0_23] &lt; 12 ? &quot;9&quot; : &quot;21&quot;"/></Template></Font>
       </Text>
     </PartText>
     <ComplicationSlot x="0" y="0" width="470" height="470" slotId="1" name="Lane1" displayName="@string/slot_lane1" supportedTypes="WEIGHTED_ELEMENTS EMPTY" isCustomizable="TRUE">
@@ -90,12 +101,12 @@
       <Variant mode="AMBIENT" target="alpha" value="0"/>
       <Arc centerX="235" centerY="235" width="352" height="352" startAngle="0" endAngle="0">
         <Transform target="endAngle" value="[HOUR_0_11_MINUTE] * 30"/>
-        <Stroke color="#9907253F" thickness="36" cap="BUTT"/>
+        <Stroke color="#99000000" thickness="36" cap="BUTT"/>
       </Arc>
     </PartDraw>
     <PartDraw x="0" y="0" width="470" height="470" name="Circle">
       <Variant mode="AMBIENT" target="alpha" value="153"/>
-      <Ellipse x="45" y="45" width="380" height="380"><Stroke color="#2EA7D4FF" thickness="1"/></Ellipse>
+      <Ellipse x="45" y="45" width="380" height="380"><Stroke color="[CONFIGURATION.accent.1]" thickness="1"/></Ellipse>
     </PartDraw>
     <Condition>
       <Expressions>
@@ -105,19 +116,19 @@
       <Compare expression="zh">
     <PartDraw x="0" y="0" width="470" height="470" name="DateBoxZH">
       <Variant mode="AMBIENT" target="alpha" value="0"/>
-      <RoundRectangle x="266.65" y="215.68" width="126.7" height="38.63" cornerRadiusX="8" cornerRadiusY="8"><Fill color="#B307253F"/></RoundRectangle>
+      <RoundRectangle x="266.65" y="215.68" width="126.7" height="38.63" cornerRadiusX="8" cornerRadiusY="8"><Fill color="#B3000000"/></RoundRectangle>
     </PartDraw>
       </Compare>
       <Compare expression="ja">
     <PartDraw x="0" y="0" width="470" height="470" name="DateBoxJA">
       <Variant mode="AMBIENT" target="alpha" value="0"/>
-      <RoundRectangle x="275.4" y="215.68" width="109.2" height="38.63" cornerRadiusX="8" cornerRadiusY="8"><Fill color="#B307253F"/></RoundRectangle>
+      <RoundRectangle x="275.4" y="215.68" width="109.2" height="38.63" cornerRadiusX="8" cornerRadiusY="8"><Fill color="#B3000000"/></RoundRectangle>
     </PartDraw>
       </Compare>
       <Default>
     <PartDraw x="0" y="0" width="470" height="470" name="DateBox">
       <Variant mode="AMBIENT" target="alpha" value="0"/>
-      <RoundRectangle x="285.69" y="215.68" width="88.61" height="38.63" cornerRadiusX="8" cornerRadiusY="8"><Fill color="#B307253F"/></RoundRectangle>
+      <RoundRectangle x="285.69" y="215.68" width="88.61" height="38.63" cornerRadiusX="8" cornerRadiusY="8"><Fill color="#B3000000"/></RoundRectangle>
     </PartDraw>
       </Default>
     </Condition>
@@ -133,13 +144,13 @@
     </PartDraw>
     <PartDraw x="0" y="0" width="470" height="470" name="Frames">
       <Variant mode="AMBIENT" target="alpha" value="0"/>
-      <RoundRectangle x="193.64" y="148.83" width="82.73" height="45.89" cornerRadiusX="8" cornerRadiusY="8"><Stroke color="#2EA7D4FF" thickness="1"/></RoundRectangle>
+      <RoundRectangle x="193.64" y="148.83" width="82.73" height="45.89" cornerRadiusX="8" cornerRadiusY="8"><Stroke color="[CONFIGURATION.accent.1]" thickness="1"/></RoundRectangle>
     </PartDraw>
     <PartText x="202" y="152" width="67" height="40" name="Time">
       <Variant mode="AMBIENT" target="alpha" value="153"/>
       <Launch target="org.lcarsng.clock/org.lcarsng.clock.presentation.MainActivity"/>
       <Text align="CENTER">
-        <Font family="antonio" size="30.8" color="#FFA7D4FF"><Template>%s:%s<Parameter expression="[HOUR_0_23_Z]"/><Parameter expression="[MINUTE_Z]"/></Template></Font>
+        <Font family="antonio" size="30.8" color="[CONFIGURATION.accent.0]"><Template>%s:%s<Parameter expression="[HOUR_0_23_Z]"/><Parameter expression="[MINUTE_Z]"/></Template></Font>
       </Text>
     </PartText>
     <Condition>
@@ -150,7 +161,7 @@
       <Compare expression="zh">
     <PartDraw x="0" y="0" width="470" height="470" name="DateFrameZH">
       <Variant mode="AMBIENT" target="alpha" value="0"/>
-      <RoundRectangle x="266.65" y="215.68" width="126.7" height="38.63" cornerRadiusX="8" cornerRadiusY="8"><Stroke color="#2EA7D4FF" thickness="1"/></RoundRectangle>
+      <RoundRectangle x="266.65" y="215.68" width="126.7" height="38.63" cornerRadiusX="8" cornerRadiusY="8"><Stroke color="[CONFIGURATION.accent.1]" thickness="1"/></RoundRectangle>
     </PartDraw>
     <PartText x="275" y="219" width="111" height="33" name="DateZH">
       <Variant mode="AMBIENT" target="alpha" value="178"/>
@@ -162,7 +173,7 @@
       <Compare expression="ja">
     <PartDraw x="0" y="0" width="470" height="470" name="DateFrameJA">
       <Variant mode="AMBIENT" target="alpha" value="0"/>
-      <RoundRectangle x="275.4" y="215.68" width="109.2" height="38.63" cornerRadiusX="8" cornerRadiusY="8"><Stroke color="#2EA7D4FF" thickness="1"/></RoundRectangle>
+      <RoundRectangle x="275.4" y="215.68" width="109.2" height="38.63" cornerRadiusX="8" cornerRadiusY="8"><Stroke color="[CONFIGURATION.accent.1]" thickness="1"/></RoundRectangle>
     </PartDraw>
     <PartText x="283" y="219" width="93" height="33" name="DateJA">
       <Variant mode="AMBIENT" target="alpha" value="178"/>
@@ -174,7 +185,7 @@
       <Default>
     <PartDraw x="0" y="0" width="470" height="470" name="DateFrame">
       <Variant mode="AMBIENT" target="alpha" value="0"/>
-      <RoundRectangle x="285.69" y="215.68" width="88.61" height="38.63" cornerRadiusX="8" cornerRadiusY="8"><Stroke color="#2EA7D4FF" thickness="1"/></RoundRectangle>
+      <RoundRectangle x="285.69" y="215.68" width="88.61" height="38.63" cornerRadiusX="8" cornerRadiusY="8"><Stroke color="[CONFIGURATION.accent.1]" thickness="1"/></RoundRectangle>
     </PartDraw>
     <PartText x="294" y="219" width="73" height="33" name="Date">
       <Variant mode="AMBIENT" target="alpha" value="178"/>
@@ -190,12 +201,12 @@
       <Complication type="LONG_TEXT">
         <PartDraw x="0" y="0" width="204" height="62" name="StepFrame">
           <Variant mode="AMBIENT" target="alpha" value="0"/>
-          <RoundRectangle x="0.5" y="0.5" width="203" height="61.42" cornerRadiusX="8" cornerRadiusY="8"><Stroke color="#2EA7D4FF" thickness="1"/></RoundRectangle>
+          <RoundRectangle x="0.5" y="0.5" width="203" height="61.42" cornerRadiusX="8" cornerRadiusY="8"><Stroke color="[CONFIGURATION.accent.1]" thickness="1"/></RoundRectangle>
         </PartDraw>
         <PartText x="12" y="3" width="180" height="29" name="StepText">
           <Variant mode="AMBIENT" target="alpha" value="153"/>
           <Text align="CENTER" ellipsis="TRUE">
-            <Font family="antonio" size="22.4" color="#FFA7D4FF"><Template>%s<Parameter expression="[COMPLICATION.TEXT]"/></Template></Font>
+            <Font family="antonio" size="22.4" color="[CONFIGURATION.accent.0]"><Template>%s<Parameter expression="[COMPLICATION.TEXT]"/></Template></Font>
           </Text>
         </PartText>
         <PartText x="12" y="36" width="180" height="24" name="StepSub">

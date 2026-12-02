@@ -5,4 +5,12 @@
     <string name="slot_lane2">Bahn 2</string>
     <string name="slot_lane3">Bahn 3</string>
     <string name="slot_step">Nächster Schritt</string>
+    <string name="color_label">Farbe</string>
+    <string name="color_blue">Hellblau</string>
+    <string name="color_beige">Beige</string>
+    <string name="color_green">Grün</string>
+    <string name="color_peach">Pfirsich</string>
+    <string name="color_pink">Rosa</string>
+    <string name="color_lavender">Lavendel</string>
+    <string name="color_grey">Grau</string>
 </resources>

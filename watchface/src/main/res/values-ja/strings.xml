@@ -5,4 +5,12 @@
     <string name="slot_lane2">レーン 2</string>
     <string name="slot_lane3">レーン 3</string>
     <string name="slot_step">次のステップ</string>
+    <string name="color_label">色</string>
+    <string name="color_blue">ライトブルー</string>
+    <string name="color_beige">ベージュ</string>
+    <string name="color_green">グリーン</string>
+    <string name="color_peach">ピーチ</string>
+    <string name="color_pink">ピンク</string>
+    <string name="color_lavender">ラベンダー</string>
+    <string name="color_grey">グレー</string>
 </resources>

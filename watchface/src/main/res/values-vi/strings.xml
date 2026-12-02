@@ -5,4 +5,12 @@
     <string name="slot_lane2">Làn 2</string>
     <string name="slot_lane3">Làn 3</string>
     <string name="slot_step">Bước tiếp theo</string>
+    <string name="color_label">Màu</string>
+    <string name="color_blue">Xanh nhạt</string>
+    <string name="color_beige">Be</string>
+    <string name="color_green">Xanh lá</string>
+    <string name="color_peach">Màu đào</string>
+    <string name="color_pink">Hồng</string>
+    <string name="color_lavender">Oải hương</string>
+    <string name="color_grey">Xám</string>
 </resources>

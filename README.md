@@ -66,7 +66,8 @@ Your app or language is not listed? [Open a New trip source issue](https://githu
 
 - **Watch app:** the ring of your day (tap to switch 24 h, 12 h, 1 h), turn the crown to look ahead,
   appointments and the next step of a trip in the centre, in the colours of your watch's colour theme.
-- **Watch face** (Watch Face Format) with the rings of your day and the next step of a trip.
+- **Watch face** (Watch Face Format) with the rings of your day and the next step of a trip, on black;
+  pick the colour of the frame in the watch face editor.
 - **Complications** for any watch face: next appointment, time left of your shift, next step of a trip.
 - **Widget "Coming up"**: what is running now, then the next appointments, in the colours of your watch's
   colour theme (Wear OS 7 or later).
