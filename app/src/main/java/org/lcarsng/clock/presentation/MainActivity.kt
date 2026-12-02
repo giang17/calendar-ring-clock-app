@@ -49,7 +49,6 @@ import org.lcarsng.clock.data.Status
 import org.lcarsng.clock.data.Wall
 import org.lcarsng.clock.data.WatchCalendarSource
 import org.lcarsng.clock.data.statusNote
-import org.lcarsng.clock.face.CardBackground
 import org.lcarsng.clock.face.Clock
 import org.lcarsng.clock.face.ClockFace
 import org.lcarsng.clock.face.ClockGeometry
@@ -60,13 +59,15 @@ import org.lcarsng.clock.face.Entry
 import org.lcarsng.clock.face.LogoTone
 import org.lcarsng.clock.face.NotePlace
 import org.lcarsng.clock.presentation.theme.CalendarRingClockTheme
+import org.lcarsng.clock.presentation.theme.WatchColors
 import org.lcarsng.clock.trip.TripLive
 
 /**
  * Schrift der Uhr am Handgelenk: das 1,4-Fache der Web-Uhr (Wahl des Users am 26.11.2026,
  * Variante B der Matrix docs/theme/2026-11-26_uhr-wear-varianten.png; A wie im
  * Web war zu klein, C ×1,7 reichte in die Bögen). Der Grund war dort schwarz; seit demselben
- * Abend die Kartenfläche CardBackground wie am Handy (#94), im Ruhemodus weiter schwarz.
+ * Abend die Kartenfläche CardBackground wie am Handy (#94), seit 03.12.2026 der Grund aus dem
+ * Farbthema der Uhr (WatchColors), im Ruhemodus weiter schwarz.
  */
 const val FONT_SCALE = 1.4f
 
@@ -84,7 +85,8 @@ private const val ROTARY_STEP = 120f
  *
  * Für Bildschirmfotos lassen sich per Intent setzen: now (Wanduhrzeit, z. B.
  * 2026-11-24T13:20, hält die Zeit an), view (24, 12, 1), scale, numerals (false),
- * bg (space, black statt der Kartenfläche), dim (false); im Debug-Build demo (Beispieltag
+ * bg (space, black statt des Grunds aus dem Farbthema), dim (false); im Debug-Build colors
+ * (fixed, phone, black: andere Farben zum Vergleich, WatchColors), demo (Beispieltag
  * DemoDay aus shared, zusätzlich zu den Terminen vom Handy), showcase (ShowcaseDay für README und
  * Store, auch in Widget, Komplikationen und Live Update, ohne Hinweis), demoTrip (Fahrt ab jetzt) und probe
  * (ein Termin zur Wanduhrzeit, Titel probeTitle; nur Widget und Komplikationen, bis der Prozess
@@ -160,14 +162,18 @@ class MainActivity : ComponentActivity() {
             1 -> ClockView.HOUR
             else -> ClockView.HALF
         }
+        // Farben aus dem Farbthema der Uhr (User 03.12.2026, Variante C); nur Debug colors = fixed,
+        // phone, black zum Vergleich (WatchColors.of).
+        val tones = WatchColors.of(this, if (BuildConfig.DEBUG) extras?.getString("colors") else null)
         val look = Look(
             scale = extras?.getFloat("scale", FONT_SCALE) ?: FONT_SCALE,
             numerals = extras?.getBoolean("numerals", true) ?: true,
             background = when (extras?.getString("bg")) {
                 "space" -> Color(0xFF001B33)
                 "black" -> Color.Black
-                else -> CardBackground
+                else -> tones.background
             },
+            frame = tones.frame,
             dim = extras?.getBoolean("dim", true) ?: true,
             // Ohne Marke seit 29.11.2026 (User, Variante A2: Uhrzeit über dem Mittelpunkt, Kästen
             // unten höher); bis dahin Bildzeichen mit Schriftzug (27.11.2026, Variante E). Für
@@ -208,6 +214,8 @@ data class Look(
     val numerals: Boolean,
     val background: Color,
     val dim: Boolean,
+    /** Rahmen, Ziffern und Zeiten (aus dem Farbthema, WatchColors). */
+    val frame: Color = WatchColors.Fixed.frame,
     /** Marke oben wie bei einer Analoguhr (seit 29.11.2026 aus): Intent logo = mark | marktext, logoSize, logoTone = blue | white. */
     val logo: ClockLogo = ClockLogo.NONE,
     val logoSize: Float = LOGO_SIZE,
@@ -300,19 +308,19 @@ fun ClockScreen(fixedNow: Long?, startView: ClockView, look: Look, ambient: Bool
         first = if (ClockGeometry.isCurrent(start, now, next)) null else start
     }
 
-    val palette = remember(look.background, ambient) {
+    val palette = remember(look.background, look.frame, ambient) {
         val marks = CalendarColors.marks.mapValues { Color(it.value) }
         if (ambient) {
             // Ruhemodus: gedämpft, schwarz, nichts gedimmt (OLED, Einbrennen).
             ClockPalette(
                 background = Color.Black,
-                frame = Color(0xFFA7D4FF).copy(alpha = 0.6f),
+                frame = look.frame.copy(alpha = 0.6f),
                 text = Color(0xFFFEFEFE).copy(alpha = 0.7f),
                 hand = Color(0xFFFF3B4F).copy(alpha = 0.8f),
                 marks = marks.mapValues { it.value.copy(alpha = 0.55f) },
             )
         } else {
-            ClockPalette(background = look.background, marks = marks)
+            ClockPalette(background = look.background, frame = look.frame, marks = marks)
         }
     }
 

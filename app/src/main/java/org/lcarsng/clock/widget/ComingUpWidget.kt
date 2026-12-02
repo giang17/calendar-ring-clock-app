@@ -57,11 +57,11 @@ import org.lcarsng.clock.complication.Complications
 import org.lcarsng.clock.complication.DemoExtra
 import org.lcarsng.clock.data.ClockRepository
 import org.lcarsng.clock.data.Wall
-import org.lcarsng.clock.face.CardBackground
 import org.lcarsng.clock.face.Clock
 import org.lcarsng.clock.face.ClockTexts
 import org.lcarsng.clock.face.Entry
 import org.lcarsng.clock.presentation.MainActivity
+import org.lcarsng.clock.presentation.theme.WatchColors
 
 /**
  * Widget „Coming up“ (#93, Phase 4 Teil 2, Wunsch des Users 28.11.2026): was als Nächstes kommt,
@@ -99,8 +99,9 @@ class ComingUpWidget : GlanceWearWidget() {
         )
         val budget = Budget.of(params.containerType)
         val texts = ClockTexts.of()
-        return WearWidgetDocument(background = WearWidgetBrush.color(CARD)) {
-            ComingUp(upcoming, now, budget, texts)
+        val tones = WidgetTones(WatchColors.of(context))
+        return WearWidgetDocument(background = WearWidgetBrush.color(tones.card)) {
+            ComingUp(upcoming, now, budget, texts, tones)
         }
     }
 
@@ -127,12 +128,18 @@ class ComingUpWidgetService : GlanceWearWidgetService() {
     override val widget: GlanceWearWidget = ComingUpWidget()
 }
 
-/** Farben wie die App: Kartenfläche, Rahmen (--lcars-frame), Text. */
-private val CARD = CardBackground.toArgb().rc
-private val FRAME = 0xFFA7D4FF.rc
+/**
+ * Farben wie die App aus dem Farbthema der Uhr (WatchColors, seit 03.12.2026): Grund, Rahmen,
+ * Spur des Balkens (20 % Rahmen). Ein neues Farbthema zeigt das Widget beim nächsten Neuzeichnen.
+ */
+private class WidgetTones(colors: WatchColors) {
+    val card = colors.background.toArgb().rc
+    val frame = colors.frame.toArgb().rc
+    val track = colors.frame.copy(alpha = 0.2f).toArgb().rc
+}
+
 private val TEXT = 0xFFFEFEFE.rc
 private val DIM = 0xB3FEFEFE.rc
-private val TRACK = 0x33A7D4FF.rc
 
 private fun mark(name: String): RemoteColor = (CalendarColors.marks[name] ?: 0xFFA7D4FF).rc
 
@@ -189,7 +196,7 @@ private fun whenText(entry: Entry, now: Long): String = Complications.whenText(e
 
 @RemoteComposable
 @Composable
-private fun ComingUp(upcoming: Upcoming, now: Long, budget: Budget, texts: ClockTexts) {
+private fun ComingUp(upcoming: Upcoming, now: Long, budget: Budget, texts: ClockTexts, tones: WidgetTones) {
     val open = rememberPendingIntentAction { ctx ->
         PendingIntent.getActivity(
             ctx, 0, Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
@@ -202,9 +209,9 @@ private fun ComingUp(upcoming: Upcoming, now: Long, budget: Budget, texts: Clock
         horizontalAlignment = RemoteAlignment.Start,
     ) {
         val current = upcoming.current
-        if (current != null) CurrentBlock(current, texts)
+        if (current != null) CurrentBlock(current, texts, tones)
         val rows = upcoming.next.take(budget.rows - (if (current != null) 1 else 0))
-        rows.forEach { NextRow(it, now, texts) }
+        rows.forEach { NextRow(it, now, texts, tones) }
         if (current == null && rows.isEmpty()) {
             RemoteText(texts.nothingComingUp.rs, color = DIM, fontSize = 14.rsp)
         }
@@ -222,7 +229,7 @@ private fun ComingUp(upcoming: Upcoming, now: Long, budget: Budget, texts: Clock
 
 @RemoteComposable
 @Composable
-private fun CurrentBlock(current: Upcoming.Current, texts: ClockTexts) {
+private fun CurrentBlock(current: Upcoming.Current, texts: ClockTexts, tones: WidgetTones) {
     when (current) {
         is Upcoming.Current.Trip -> {
             val step = current.step
@@ -252,7 +259,7 @@ private fun CurrentBlock(current: Upcoming.Current, texts: ClockTexts) {
                 val rest = minutesUntil(duty.end).let { r -> selectIfLt(r, 0.ri, 0.ri, r) }
                 RemoteRow(modifier = RemoteModifier.fillMaxWidth().height(4.rdp)) {
                     RemoteBox(modifier = RemoteModifier.weight(rest.toRemoteFloat() + 0.001f).height(4.rdp).background(mark(duty.mark)))
-                    RemoteBox(modifier = RemoteModifier.weight((total.ri - rest).toRemoteFloat() + 0.001f).height(4.rdp).background(TRACK))
+                    RemoteBox(modifier = RemoteModifier.weight((total.ri - rest).toRemoteFloat() + 0.001f).height(4.rdp).background(tones.track))
                 }
             }
         }
@@ -261,7 +268,7 @@ private fun CurrentBlock(current: Upcoming.Current, texts: ClockTexts) {
 
 @RemoteComposable
 @Composable
-private fun NextRow(entry: Entry, now: Long, texts: ClockTexts) {
+private fun NextRow(entry: Entry, now: Long, texts: ClockTexts, tones: WidgetTones) {
     val soon = entry.start - now <= 12 * 3_600
     RemoteRow(
         modifier = RemoteModifier.fillMaxWidth(),
@@ -273,7 +280,7 @@ private fun NextRow(entry: Entry, now: Long, texts: ClockTexts) {
             val time = whenText(entry, now).rs
             RemoteText(
                 if (soon) time + " · " + until(entry.start, texts) else time,
-                color = FRAME, fontSize = 12.rsp, maxLines = 1,
+                color = tones.frame, fontSize = 12.rsp, maxLines = 1,
             )
             RemoteText(
                 entry.title.substringBefore(" · ").rs, color = TEXT, fontSize = 14.rsp,
