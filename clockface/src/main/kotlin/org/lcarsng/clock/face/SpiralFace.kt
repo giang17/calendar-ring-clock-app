@@ -38,12 +38,24 @@ import java.util.Locale
 import kotlin.math.hypot
 import kotlin.math.min
 
-/** Größte Schrift der Kürzel der Tage und ihr Anteil am Abstand der Windungen (Einheiten der Zeichnung). */
+/**
+ * Größe der Kürzel der Tage: so hoch wie Antonio in höchstens LABEL_SIZE (Einheiten der Zeichnung)
+ * und höchstens LABEL_SHARE des Abstands der Windungen.
+ */
 private const val LABEL_SIZE = 14.0
 private const val LABEL_SHARE = 0.68
 
 /** Höhe der Versalien und Ziffern von Antonio als Anteil der Schriftgröße (sCapHeight 1760 / 2048). */
 private const val ANTONIO_CAP_HEIGHT = 0.86
+
+/**
+ * Die Kürzel der Tage stehen in der Schrift des Systems, Medium, heute Bold (Wahl des Users
+ * 04.12.2026, Variante D der Matrix auf der Uhr): Antonio ist in der Woche auf der Uhr zu schmal
+ * und zu dünn. LABEL_CAP_HEIGHT: Höhe ihrer Versalien als Anteil der Schriftgröße (Roboto 0,71,
+ * gerundet); damit sind die Kürzel so hoch, wie sie in Antonio wären.
+ */
+private val LABEL_FONT = FontFamily.Default
+private const val LABEL_CAP_HEIGHT = 0.72
 
 /** Deckkraft der Kürzel der übrigen Tage; heute steht in palette.text. */
 private const val LABEL_OPACITY = 0.6f
@@ -55,10 +67,10 @@ private const val PAST_LEAD = 1.0 / 48
  * Die Spirale als Bild (Plan der Ansicht vom 03.12.2026, Vorbild /calendar/spiral der Site): die
  * Tage als Windungen von innen (gestern) nach außen, je 24 h mit Mitternacht oben, die Einträge als
  * Bögen und Punkte auf der Linie, jetzt als rote Speiche mit Ring, in der Mitte die Uhrzeit, oben an
- * jeder Windung das Kürzel ihres Tags. Rand, Farben und Schrift wie ClockFace. Keine eigene
- * Bedienung: Wischen und Krone gehören dem Nutzer (die App wechselt zoom); mit onTap meldet die
- * Spirale den getippten Eintrag (null: daneben; Spiral.hit, 24 dp Spielraum), selected hebt einen
- * hervor, onLongPress wie bei ClockFace.
+ * jeder Windung das Kürzel ihres Tags (in der Schrift des Systems, LABEL_FONT). Rand, Farben und
+ * Schrift sonst wie ClockFace. Keine eigene Bedienung: Wischen und Krone gehören dem Nutzer (die App
+ * wechselt zoom); mit onTap meldet die Spirale den getippten Eintrag (null: daneben; Spiral.hit,
+ * 24 dp Spielraum), selected hebt einen hervor, onLongPress wie bei ClockFace.
  *
  * now und alle Zeiten der Einträge sind Wanduhrzeit (Model.kt). zoom: WEEK (9 Tage, Fahrten als
  * ein Bogen) oder THREE_DAYS (mit Etappen). Ganztägige Einträge erscheinen nicht. Einen Ruhemodus
@@ -226,15 +238,16 @@ fun DrawScope.drawSpiral(
 
         // Kürzel der Tage oben zwischen den Windungen, heute hell.
         // Höchstens LABEL_SHARE des Abstands der Windungen, auch mit größerer Schrift (fontScale).
-        val labelSize = min(LABEL_SIZE, spec.pitch * LABEL_SHARE / fontScale)
+        val labelSize = min(LABEL_SIZE, spec.pitch * LABEL_SHARE / fontScale) * ANTONIO_CAP_HEIGHT / LABEL_CAP_HEIGHT
         layout.labels.forEach { label ->
             val text = measure(
                 label.text,
-                if (label.today) style(labelSize, palette.text, FontWeight.SemiBold) else style(labelSize, palette.frame, alpha = LABEL_OPACITY),
+                (if (label.today) style(labelSize, palette.text, FontWeight.Bold) else style(labelSize, palette.frame, FontWeight.Medium, alpha = LABEL_OPACITY))
+                    .copy(fontFamily = LABEL_FONT),
             )
             // Die Mitte der Großbuchstaben und Ziffern auf die Mitte zwischen den Windungen (der Kasten
-            // der Zeile läge tiefer: Antonio hat über den Versalien mehr Raum als darunter).
-            val capCentre = text.firstBaseline - (ANTONIO_CAP_HEIGHT / 2 * labelSize * unit * fontScale).toFloat()
+            // der Zeile läge tiefer: über den Versalien ist mehr Raum als darunter).
+            val capCentre = text.firstBaseline - (LABEL_CAP_HEIGHT / 2 * labelSize * unit * fontScale).toFloat()
             drawText(text, topLeft = Offset(-text.size.width / 2f, u(-label.r) - capCentre))
         }
 
