@@ -17,10 +17,11 @@ permission: the phone app sends your calendar only to your own watch.
 
 <table>
   <tr>
-    <td align="center"><img src="docs/screenshots/watch-1-ring-12h-round.png" width="180" alt="Ring of the day, 12 hours"><br><sub>Your day as a ring</sub></td>
-    <td align="center"><img src="docs/screenshots/watch-2-trip-1h-round.png" width="180" alt="During a trip, 1 hour"><br><sub>On a trip: the next step</sub></td>
-    <td align="center"><img src="docs/screenshots/watch-3-watchface-round.png" width="180" alt="Watch face"><br><sub>Watch face</sub></td>
-    <td align="center"><img src="docs/screenshots/watch-5-widget-coming-up-round.png" width="180" alt="Widget Coming up"><br><sub>Widget “Coming up”</sub></td>
+    <td align="center"><img src="docs/screenshots/watch-1-ring-12h-round.png" width="160" alt="Ring of the day, 12 hours"><br><sub>Your day as a ring</sub></td>
+    <td align="center"><img src="docs/screenshots/watch-2-trip-1h-round.png" width="160" alt="During a trip, 1 hour"><br><sub>On a trip: the next step</sub></td>
+    <td align="center"><img src="docs/screenshots/watch-7-spiral-week-round.png" width="160" alt="Spiral of the week"><br><sub>Swipe left: your week as a spiral</sub></td>
+    <td align="center"><img src="docs/screenshots/watch-3-watchface-round.png" width="160" alt="Watch face"><br><sub>Watch face</sub></td>
+    <td align="center"><img src="docs/screenshots/watch-5-widget-coming-up-round.png" width="160" alt="Widget Coming up"><br><sub>Widget “Coming up”</sub></td>
   </tr>
 </table>
 <table>
@@ -32,7 +33,7 @@ permission: the phone app sends your calendar only to your own watch.
 </table>
 <table>
   <tr>
-    <td align="center"><img src="docs/screenshots/phone-4-landscape-settings.png" width="720" alt="Phone in landscape: settings next to the clock"><br><sub>In landscape, the settings open next to the clock. The colours follow your wallpaper.</sub></td>
+    <td align="center"><img src="docs/screenshots/phone-4-landscape-spiral.png" width="720" alt="Phone in landscape: spiral of the week next to the list of the day"><br><sub>The week as a spiral: one turn per day, yesterday inside. The colours follow your wallpaper.</sub></td>
   </tr>
 </table>
 
@@ -66,6 +67,8 @@ Your app or language is not listed? [Open a New trip source issue](https://githu
 
 - **Watch app:** the ring of your day (tap to switch 24 h, 12 h, 1 h), turn the crown to look ahead,
   appointments and the next step of a trip in the centre, in the colours of your watch's colour theme.
+  Swipe left for the **spiral**: one turn per day from yesterday to a week ahead, so you see the rhythm
+  of your shifts at a glance; tap or turn the crown to zoom in on three days.
 - **Watch face** (Watch Face Format) with the rings of your day and the next step of a trip, on black;
   pick the colour of the frame in the watch face editor.
 - **Complications** for any watch face: next appointment, time left of your shift, next step of a trip.
@@ -75,7 +78,8 @@ Your app or language is not listed? [Open a New trip source issue](https://githu
   have to get off (on Wear OS 6 an ordinary ongoing notification). Without a paired watch, the phone app
   shows it instead.
 - **Phone app:** the same clock and the list of your day (tap the clock to switch 24 h, 12 h, 1 h; swipe
-  to look ahead), in the colours of your wallpaper; in landscape, the settings open next to the clock. It
+  to look ahead; SPIRAL shows the week as a spiral, − and + zoom between the week and three days), in
+  the colours of your wallpaper; in landscape, the settings open next to the clock. It
   reads the phone's calendars and sends them to your watch.
 - **Phone widget** for the home screen: the clock alone when small, with the next appointments when
   wider or larger, in the colours of your wallpaper. It is redrawn every 15 minutes and after each calendar change, so it shows no time
