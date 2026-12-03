@@ -42,6 +42,9 @@ import kotlin.math.min
 private const val LABEL_SIZE = 14.0
 private const val LABEL_SHARE = 0.68
 
+/** Höhe der Versalien und Ziffern von Antonio als Anteil der Schriftgröße (sCapHeight 1760 / 2048). */
+private const val ANTONIO_CAP_HEIGHT = 0.86
+
 /** Deckkraft der Kürzel der übrigen Tage; heute steht in palette.text. */
 private const val LABEL_OPACITY = 0.6f
 
@@ -222,13 +225,17 @@ fun DrawScope.drawSpiral(
         drawItems(layout.items.filter { it.entry == selected }, chosen = true)
 
         // Kürzel der Tage oben zwischen den Windungen, heute hell.
-        val labelSize = min(LABEL_SIZE, spec.pitch * LABEL_SHARE)
+        // Höchstens LABEL_SHARE des Abstands der Windungen, auch mit größerer Schrift (fontScale).
+        val labelSize = min(LABEL_SIZE, spec.pitch * LABEL_SHARE / fontScale)
         layout.labels.forEach { label ->
             val text = measure(
                 label.text,
                 if (label.today) style(labelSize, palette.text, FontWeight.SemiBold) else style(labelSize, palette.frame, alpha = LABEL_OPACITY),
             )
-            drawText(text, topLeft = Offset(-text.size.width / 2f, u(-label.r) - text.size.height / 2f))
+            // Die Mitte der Großbuchstaben und Ziffern auf die Mitte zwischen den Windungen (der Kasten
+            // der Zeile läge tiefer: Antonio hat über den Versalien mehr Raum als darunter).
+            val capCentre = text.firstBaseline - (ANTONIO_CAP_HEIGHT / 2 * labelSize * unit * fontScale).toFloat()
+            drawText(text, topLeft = Offset(-text.size.width / 2f, u(-label.r) - capCentre))
         }
 
         // Jetzt über allem, nie gedimmt: Speiche vom Kasten der Uhrzeit zum Rand, Ring auf der Linie.

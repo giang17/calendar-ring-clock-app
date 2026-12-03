@@ -24,8 +24,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.rotary.onRotaryScrollEvent
@@ -34,6 +32,11 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.wear.ambient.AmbientLifecycleObserver
+import androidx.wear.compose.foundation.pager.HorizontalPager
+import androidx.wear.compose.foundation.requestFocusOnHierarchyActive
+import androidx.wear.compose.foundation.pager.rememberPagerState
+import androidx.wear.compose.material3.HorizontalPagerScaffold
+import androidx.wear.compose.material3.PagerScaffoldDefaults
 import java.time.LocalDateTime
 import java.time.ZoneOffset
 import kotlinx.coroutines.delay
@@ -58,6 +61,8 @@ import org.lcarsng.clock.face.ClockView
 import org.lcarsng.clock.face.Entry
 import org.lcarsng.clock.face.LogoTone
 import org.lcarsng.clock.face.NotePlace
+import org.lcarsng.clock.face.SpiralFace
+import org.lcarsng.clock.face.SpiralZoom
 import org.lcarsng.clock.presentation.theme.CalendarRingClockTheme
 import org.lcarsng.clock.presentation.theme.WatchColors
 import org.lcarsng.clock.trip.TripLive
@@ -74,21 +79,30 @@ const val FONT_SCALE = 1.4f
 /** Drehen der Krone: so viele Pixel je Schritt um eine Länge der Ansicht. */
 private const val ROTARY_STEP = 120f
 
+/** Seiten der Uhr: der Ring (Startansicht) und, nach links gewischt, die Spirale. */
+private const val RING_PAGE = 0
+private const val SPIRAL_PAGE = 1
+
 /**
  * Die Uhr (Phase 3, #80): Termine vom Handy (ClockRepository, WatchLink); beim Öffnen und alle
  * 30 Minuten bittet sie das Handy um einen neuen Stand, wenn ihrer älter als 20 Minuten ist.
  *
  * Bedienung: Tippen wechselt die Ansicht 24 h → 12 h → 1 h (wie die Taste H im Web), die
  * Krone blättert um die Länge der Ansicht vor und zurück (wie Plus und Minus), lange
- * drücken holt neu und kehrt zu jetzt zurück. Im Ruhemodus (Ambient) ohne Dimmen und mit
- * gedämpften Farben, neu gezeichnet zu jeder Minute.
+ * drücken holt neu und kehrt zu jetzt zurück. Wischen nach links führt zur Spirale der Woche
+ * (SpiralFace, seit 03.12.2026), Wischen nach rechts zurück zum Ring und vom Ring aus der App. In
+ * der Spirale zoomt die Krone zwischen der Woche und drei Tagen, lange drücken holt neu, Tippen
+ * tut nichts. Im Ruhemodus (Ambient) immer der Ring in 24 h, ohne Dimmen und mit gedämpften
+ * Farben, neu gezeichnet zu jeder Minute; danach wieder die Seite, die offen war.
  *
  * Für Bildschirmfotos lassen sich per Intent setzen: now (Wanduhrzeit, z. B.
- * 2026-11-24T13:20, hält die Zeit an), view (24, 12, 1), scale, numerals (false),
+ * 2026-11-24T13:20, hält die Zeit an), view (24, 12, 1), page (spiral: mit der Spirale
+ * beginnen), zoom (3: drei Tage statt der Woche), scale, numerals (false),
  * bg (space, black statt des Grunds aus dem Farbthema), dim (false); im Debug-Build colors
  * (fixed, phone, black: andere Farben zum Vergleich, WatchColors), demo (Beispieltag
  * DemoDay aus shared, zusätzlich zu den Terminen vom Handy), showcase (ShowcaseDay für README und
- * Store, auch in Widget, Komplikationen und Live Update, ohne Hinweis), demoTrip (Fahrt ab jetzt) und probe
+ * Store, in der App mit der Woche darum, der Tag auch in Widget, Komplikationen und Live Update,
+ * ohne Hinweis), demoTrip (Fahrt ab jetzt) und probe
  * (ein Termin zur Wanduhrzeit, Titel probeTitle; nur Widget und Komplikationen, bis der Prozess
  * endet: am force-stop).
  */
@@ -151,8 +165,9 @@ class MainActivity : ComponentActivity() {
             lifecycleScope.launch { ClockRepository.get(this@MainActivity).fallbackForDebug() }
         }
         val fixedNow = extras?.getString("now")?.let { LocalDateTime.parse(it).toEpochSecond(ZoneOffset.UTC) }
+        // In der App die ganze ausgedachte Woche (Spirale); der Ring zeigt an seinem Tag dasselbe wie of().
         val demoDay = if (showcase) {
-            ShowcaseDay.of(fixedNow ?: Wall.now()).first
+            ShowcaseDay.week(fixedNow ?: Wall.now()).first
         } else if (BuildConfig.DEBUG && extras?.getBoolean("demo", false) == true) {
             DemoDay.entries(fixedNow ?: Wall.now())
         } else emptyList()
@@ -162,6 +177,8 @@ class MainActivity : ComponentActivity() {
             1 -> ClockView.HOUR
             else -> ClockView.HALF
         }
+        val startPage = if (extras?.getString("page") == "spiral") SPIRAL_PAGE else RING_PAGE
+        val startZoom = if (extras?.getInt("zoom", 9) == 3) SpiralZoom.THREE_DAYS else SpiralZoom.WEEK
         // Farben aus dem Farbthema der Uhr (User 03.12.2026, Variante C); nur Debug colors = fixed,
         // phone, black zum Vergleich (WatchColors.of).
         val tones = WatchColors.of(this, if (BuildConfig.DEBUG) extras?.getString("colors") else null)
@@ -202,7 +219,7 @@ class MainActivity : ComponentActivity() {
         )
         setContent {
             CalendarRingClockTheme {
-                ClockScreen(fixedNow, startView, look, ambient.value, ambientTick.longValue, listOfNotNull(demo) + demoDay)
+                ClockScreen(fixedNow, startView, look, ambient.value, ambientTick.longValue, listOfNotNull(demo) + demoDay, startPage, startZoom)
             }
         }
     }
@@ -235,7 +252,16 @@ const val LOGO_SIZE = 60f
 fun wallNow(): Long = Wall.now()
 
 @Composable
-fun ClockScreen(fixedNow: Long?, startView: ClockView, look: Look, ambient: Boolean, ambientTick: Long, extra: List<Entry> = emptyList()) {
+fun ClockScreen(
+    fixedNow: Long?,
+    startView: ClockView,
+    look: Look,
+    ambient: Boolean,
+    ambientTick: Long,
+    extra: List<Entry> = emptyList(),
+    startPage: Int = RING_PAGE,
+    startZoom: SpiralZoom = SpiralZoom.WEEK,
+) {
     val context = LocalView.current.context
     val repository = remember { ClockRepository.get(context) }
     val state by repository.state.collectAsStateWithLifecycle()
@@ -246,7 +272,10 @@ fun ClockScreen(fixedNow: Long?, startView: ClockView, look: Look, ambient: Bool
     var clockView by rememberSaveable { mutableStateOf(startView) }
     var first by rememberSaveable { mutableStateOf<Long?>(null) }
     var rotary by remember { mutableFloatStateOf(0f) }
-    val focus = remember { FocusRequester() }
+    // Der Zustand der Seiten lebt außerhalb des Pagers: im Ruhemodus steht nur der Ring da, danach
+    // öffnet der Pager wieder auf der Seite, die offen war.
+    val pager = rememberPagerState(initialPage = startPage) { 2 }
+    var zoom by rememberSaveable { mutableStateOf(startZoom) }
 
     // Ohne Handy-App liest die Uhr den Auszug des Systems (Plan Datenquelle, Frage 4) und braucht
     // dafür das Recht READ_CALENDAR. Gefragt wird bei jeder Rückkehr, bis eine Antwort kam: läuft
@@ -292,11 +321,22 @@ fun ClockScreen(fixedNow: Long?, startView: ClockView, look: Look, ambient: Bool
         }
         LaunchedEffect(ambientTick) { if (ambientTick > 0) now = ambientTick }
     }
-    LaunchedEffect(Unit) { focus.requestFocus() }
-
     fun step(n: Int) {
         first = ClockGeometry.stepWindow(first, n, now, clockView)
         view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+    }
+
+    // Spirale: die Krone zoomt hinein (drei Tage) und heraus (Woche), ein Tick je Wechsel.
+    fun zoomTo(next: SpiralZoom) {
+        if (zoom == next) return
+        zoom = next
+        view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+    }
+
+    fun refreshNow() {
+        first = null
+        view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+        scope.launch { repository.refresh(force = true, sync = true) }
     }
 
     // Ansicht wechseln wie setHours() im Web: ein gewähltes Fenster bleibt (in einer festen
@@ -324,50 +364,96 @@ fun ClockScreen(fixedNow: Long?, startView: ClockView, look: Look, ambient: Bool
         }
     }
 
+    val entries = (state.data?.entries ?: emptyList()) + extra
+
+    // Die Krone je Seite: Die Seite, die offen ist, holt sich den Fokus selbst (der Pager nimmt ihn
+    // beim Wechsel der Seite sonst weg, und die Krone bliebe ohne Wirkung); onStep je ROTARY_STEP
+    // Pixel mit +1 (vor) oder −1 (zurück).
+    fun Modifier.crown(onStep: (Int) -> Unit): Modifier = this
+        .requestFocusOnHierarchyActive()
+        .onRotaryScrollEvent { event ->
+            if (ambient) return@onRotaryScrollEvent false
+            rotary += event.verticalScrollPixels
+            while (rotary >= ROTARY_STEP) { onStep(1); rotary -= ROTARY_STEP }
+            while (rotary <= -ROTARY_STEP) { onStep(-1); rotary += ROTARY_STEP }
+            true
+        }
+        .focusable()
+
+    // Der Ring: Tippen wechselt die Ansicht, lange drücken holt neu; im Ruhemodus ohne Bedienung.
+    val ring = @Composable {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .crown { step(it) }
+                .pointerInput(ambient) {
+                    if (!ambient) {
+                        detectTapGestures(onTap = { nextView() }, onLongPress = { refreshNow() })
+                    }
+                },
+        ) {
+            ClockFace(
+                entries = entries,
+                now = now,
+                view = if (ambient) ClockView.DAY else clockView,
+                first = if (ambient) null else first,
+                palette = palette,
+                dimPast = look.dim && !ambient,
+                fontScale = look.scale,
+                numerals = look.numerals,
+                modifier = Modifier.fillMaxSize(),
+                // Rahmen der Mitte nur wach; im Ruhemodus möglichst wenig Leuchtendes (OLED).
+                centreFrames = !ambient,
+                logo = look.logo,
+                logoSize = look.logoSize.toDouble(),
+                logoTone = look.logoTone,
+                // Hinweis zum Stand der Daten im Zifferblatt (#97), nur wach.
+                note = if (ambient) null else look.note ?: if (look.quiet) null else statusNote(state, now),
+                notePlace = look.notePlace,
+            )
+        }
+    }
+
     Box(
         Modifier
             .fillMaxSize()
-            .background(palette.background)
-            .onRotaryScrollEvent { event ->
-                if (ambient) return@onRotaryScrollEvent false
-                rotary += event.verticalScrollPixels
-                while (rotary >= ROTARY_STEP) { step(1); rotary -= ROTARY_STEP }
-                while (rotary <= -ROTARY_STEP) { step(-1); rotary += ROTARY_STEP }
-                true
-            }
-            .focusRequester(focus)
-            .focusable()
-            .pointerInput(ambient) {
-                if (!ambient) {
-                    detectTapGestures(
-                        onTap = { nextView() },
-                        onLongPress = {
-                            first = null
-                            view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-                            scope.launch { repository.refresh(force = true, sync = true) }
-                        },
-                    )
-                }
-            },
+            .background(palette.background),
     ) {
-        ClockFace(
-            entries = (state.data?.entries ?: emptyList()) + extra,
-            now = now,
-            view = if (ambient) ClockView.DAY else clockView,
-            first = if (ambient) null else first,
-            palette = palette,
-            dimPast = look.dim && !ambient,
-            fontScale = look.scale,
-            numerals = look.numerals,
-            modifier = Modifier.fillMaxSize(),
-            // Rahmen der Mitte nur wach; im Ruhemodus möglichst wenig Leuchtendes (OLED).
-            centreFrames = !ambient,
-            logo = look.logo,
-            logoSize = look.logoSize.toDouble(),
-            logoTone = look.logoTone,
-            // Hinweis zum Stand der Daten im Zifferblatt (#97), nur wach.
-            note = if (ambient) null else look.note ?: if (look.quiet) null else statusNote(state, now),
-            notePlace = look.notePlace,
-        )
+        if (ambient) {
+            // Ruhemodus: immer der Ring in 24 h (Wahl des Users 03.12.2026), auch von der Spirale aus.
+            ring()
+        } else {
+            // Zwei Seiten: Wischen nach links zur Spirale, nach rechts zurück; auf dem Ring gehört
+            // der linke Rand dem System (Wischen nach rechts schließt die App, PagerDefaults
+            // .gestureInclusion). Die Punkte der Seiten erscheinen nur beim Wischen: unten steht die Ziffer.
+            HorizontalPagerScaffold(
+                pagerState = pager,
+                pageIndicatorAnimationSpec = PagerScaffoldDefaults.FadeOutAnimationSpec,
+            ) {
+                HorizontalPager(
+                    state = pager,
+                    flingBehavior = PagerScaffoldDefaults.snapWithSpringFlingBehavior(pager),
+                ) { page ->
+                    if (page == SPIRAL_PAGE) {
+                        // Die Krone zoomt hinein (drei Tage) und heraus (Woche).
+                        Box(Modifier.fillMaxSize().crown { zoomTo(if (it > 0) SpiralZoom.THREE_DAYS else SpiralZoom.WEEK) }) {
+                            SpiralFace(
+                                entries = entries,
+                                now = now,
+                                zoom = zoom,
+                                palette = palette,
+                                dimPast = look.dim,
+                                fontScale = look.scale,
+                                numerals = look.numerals,
+                                modifier = Modifier.fillMaxSize(),
+                                onLongPress = { refreshNow() },
+                            )
+                        }
+                    } else {
+                        ring()
+                    }
+                }
+            }
+        }
     }
 }
