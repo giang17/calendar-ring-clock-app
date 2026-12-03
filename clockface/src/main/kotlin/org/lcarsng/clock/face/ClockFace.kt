@@ -71,9 +71,9 @@ data class ClockPalette(
 val CardBackground = Color(0xFF07253F)
 
 /** Rahmen der Mitte (centreFrames): Ecken, Abstand seitlich und oben/unten (Einheiten der Zeichnung). */
-private const val FRAME_RADIUS = 8.0
-private const val FRAME_PAD_X = 12.0
-private const val FRAME_PAD_Y = 3.0
+internal const val FRAME_RADIUS = 8.0
+internal const val FRAME_PAD_X = 12.0
+internal const val FRAME_PAD_Y = 3.0
 
 /**
  * Mitte des Datums (mit Rahmen) rechts auf der waagrechten Achse: auf halbem Weg vom
@@ -428,8 +428,29 @@ private fun DrawScope.drawFace(
     measure: (String, TextStyle) -> TextLayoutResult,
 ) {
     val r = ClockGeometry.R
+    drawDial(layout.ticks, palette, unit, fontScale, numerals, u, at, measure)
+    layout.seam?.let { f ->
+        drawLine(
+            palette.frame.copy(alpha = 0.9f), at(f, r + 3), at(f, r + 18), strokeWidth = u(2.0),
+            pathEffect = PathEffect.dashPathEffect(floatArrayOf(u(2.0), u(3.0))),
+        )
+    }
+}
+
+/** Außenkreis, Striche und Ziffern am Rand; gemeinsam für Ring (ClockFace) und Spirale (SpiralFace). */
+internal fun DrawScope.drawDial(
+    ticks: List<Tick>,
+    palette: ClockPalette,
+    unit: Float,
+    fontScale: Float,
+    numerals: Boolean,
+    u: (Double) -> Float,
+    at: (Double, Double) -> Offset,
+    measure: (String, TextStyle) -> TextLayoutResult,
+) {
+    val r = ClockGeometry.R
     drawCircle(palette.frame.copy(alpha = 0.18f), radius = u(r), center = Offset.Zero, style = Stroke(u(1.0)))
-    layout.ticks.forEach { tick ->
+    ticks.forEach { tick ->
         drawLine(
             palette.frame.copy(alpha = if (tick.major) 0.9f else 0.4f),
             at(tick.f, r + 5), at(tick.f, r + if (tick.major) 15 else 10),
@@ -442,12 +463,6 @@ private fun DrawScope.drawFace(
             // dominant-baseline: central — die Mitte des Kastens auf den Punkt.
             drawText(text, topLeft = Offset(c.x - text.size.width / 2f, c.y - text.size.height / 2f))
         }
-    }
-    layout.seam?.let { f ->
-        drawLine(
-            palette.frame.copy(alpha = 0.9f), at(f, r + 3), at(f, r + 18), strokeWidth = u(2.0),
-            pathEffect = PathEffect.dashPathEffect(floatArrayOf(u(2.0), u(3.0))),
-        )
     }
 }
 
