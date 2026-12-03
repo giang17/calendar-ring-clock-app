@@ -91,8 +91,8 @@ private const val SPIRAL_PAGE = 1
  * Krone blättert um die Länge der Ansicht vor und zurück (wie Plus und Minus), lange
  * drücken holt neu und kehrt zu jetzt zurück. Wischen nach links führt zur Spirale der Woche
  * (SpiralFace, seit 03.12.2026), Wischen nach rechts zurück zum Ring und vom Ring aus der App. In
- * der Spirale zoomt die Krone zwischen der Woche und drei Tagen, lange drücken holt neu, Tippen
- * tut nichts. Im Ruhemodus (Ambient) immer der Ring in 24 h, ohne Dimmen und mit gedämpften
+ * der Spirale wechseln die Krone und ein Tippen irgendwo zwischen der Woche und drei Tagen (User
+ * 04.12.2026; Termine sind auf der Uhr nicht wählbar), lange drücken holt neu. Im Ruhemodus (Ambient) immer der Ring in 24 h, ohne Dimmen und mit gedämpften
  * Farben, neu gezeichnet zu jeder Minute; danach wieder die Seite, die offen war.
  *
  * Für Bildschirmfotos lassen sich per Intent setzen: now (Wanduhrzeit, z. B.
@@ -326,7 +326,7 @@ fun ClockScreen(
         view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
     }
 
-    // Spirale: die Krone zoomt hinein (drei Tage) und heraus (Woche), ein Tick je Wechsel.
+    // Spirale: die Krone zoomt hinein (drei Tage) und heraus (Woche), Tippen wechselt; ein Tick je Wechsel.
     fun zoomTo(next: SpiralZoom) {
         if (zoom == next) return
         zoom = next
@@ -435,7 +435,7 @@ fun ClockScreen(
                     flingBehavior = PagerScaffoldDefaults.snapWithSpringFlingBehavior(pager),
                 ) { page ->
                     if (page == SPIRAL_PAGE) {
-                        // Die Krone zoomt hinein (drei Tage) und heraus (Woche).
+                        // Die Krone zoomt hinein (drei Tage) und heraus (Woche), Tippen wechselt.
                         Box(Modifier.fillMaxSize().crown { zoomTo(if (it > 0) SpiralZoom.THREE_DAYS else SpiralZoom.WEEK) }) {
                             SpiralFace(
                                 entries = entries,
@@ -446,6 +446,7 @@ fun ClockScreen(
                                 fontScale = look.scale,
                                 numerals = look.numerals,
                                 modifier = Modifier.fillMaxSize(),
+                                onTap = { zoomTo(zoom.next()) },
                                 onLongPress = { refreshNow() },
                             )
                         }
