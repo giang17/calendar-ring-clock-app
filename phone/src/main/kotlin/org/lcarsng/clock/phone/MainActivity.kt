@@ -106,6 +106,8 @@ import org.lcarsng.clock.face.ClockTexts
 import org.lcarsng.clock.face.ClockView
 import org.lcarsng.clock.face.Entry
 import org.lcarsng.clock.face.LogoTone
+import org.lcarsng.clock.face.SpiralFace
+import org.lcarsng.clock.face.SpiralZoom
 import java.time.LocalDateTime
 import java.time.ZoneOffset
 import java.util.Locale
@@ -131,8 +133,13 @@ private val SPACE = Color(0xFF001B33)
  * aufgeklappt mit den Zeilen einer Fahrt (Entry.lines). ↺ kehrt zu jetzt zurück und holt neu.
  * Querformat: die Uhr links, Leiste und Liste rechts.
  *
+ * Seit 04.12.2026 der vierte Reiter SPIRAL: statt des Rings die Spirale der Woche (SpiralFace, wie
+ * die zweite Seite der Uhr). Minus und Plus zoomen dort zwischen der Woche und drei Tagen; Tippen
+ * auf einen Eintrag wählt ihn, die Liste zeigt dann seinen Tag (sonst heute).
+ *
  * Für Bildschirmfotos per Intent: now (Wanduhrzeit, z. B. 2026-11-24T13:20, hält die Zeit
- * an), view (24, 12, 1), scale (Schrift, Vorgabe FONT_SCALE), bg (space, black statt der
+ * an), view (24, 12, 1), page (spiral: mit der Spirale beginnen), zoom (3: drei Tage statt der
+ * Woche), scale (Schrift, Vorgabe FONT_SCALE), bg (space, black statt der
  * Kartenfläche), logo (marktext: mit Marke wie bis 29.11.2026); nur im Debug-Build demo (Beispieltag DemoDay statt der Termine), select
  * (Titel eines Eintrags, der gewählt erscheint) und screen = settings (Einstellungen, mit demo die
  * Beispiel-Kalender; open = Platz des aufgeklappten Kalenders, more = erweiterte Felder) und colors
@@ -175,6 +182,8 @@ class MainActivity : ComponentActivity() {
             1 -> ClockView.HOUR
             else -> ClockView.HALF
         }
+        val startSpiral = extras?.getString("page") == "spiral"
+        val startZoom = if (extras?.getInt("zoom", 9) == 3) SpiralZoom.THREE_DAYS else SpiralZoom.WEEK
         val scale = extras?.getFloat("scale", FONT_SCALE) ?: FONT_SCALE
         val background = when (extras?.getString("bg")) {
             "space" -> SPACE
@@ -200,7 +209,7 @@ class MainActivity : ComponentActivity() {
         if (BuildConfig.DEBUG) extras?.getString("widget")?.let { ClockWidget.setShowcase(this, it == "showcase", extras.getString("now")) }
         setContent {
             CompositionLocalProvider(LocalPhoneColors provides colors) {
-                PhoneApp(fixedNow, startView, scale, background, demo, select, logo, startSettings, openAt, more, showcase)
+                PhoneApp(fixedNow, startView, scale, background, demo, select, logo, startSettings, openAt, more, showcase, startSpiral, startZoom)
             }
         }
     }
@@ -227,6 +236,8 @@ fun PhoneApp(
     openAt: Int = -1,
     more: Boolean = false,
     showcase: Boolean = false,
+    startSpiral: Boolean = false,
+    startZoom: SpiralZoom = SpiralZoom.WEEK,
 ) {
     val context = LocalContext.current
     val activity = LocalActivity.current
@@ -275,7 +286,7 @@ fun PhoneApp(
     // Die Einstellungen nehmen hochkant den ganzen Bildschirm, quer den Platz von Leiste und Liste
     // rechts neben der Uhr (User 01.12.2026).
     val settingsPanel: @Composable (Modifier) -> Unit = { m -> SettingsScreen(background, access, demo, openAt, more, apply, close, m) }
-    PhoneClockScreen(fixedNow, startView, scale, background, demo, select, logo, access, showcase, settingsPanel.takeIf { settingsOpen }) { settingsOpen = true }
+    PhoneClockScreen(fixedNow, startView, scale, background, demo, select, logo, access, showcase, settingsPanel.takeIf { settingsOpen }, startSpiral, startZoom) { settingsOpen = true }
 }
 
 @Composable
@@ -290,6 +301,8 @@ fun PhoneClockScreen(
     access: CalendarAccess? = null,
     showcase: Boolean = false,
     side: (@Composable (Modifier) -> Unit)? = null,
+    startSpiral: Boolean = false,
+    startZoom: SpiralZoom = SpiralZoom.WEEK,
     onSettings: () -> Unit = {},
 ) {
     val context = LocalContext.current
@@ -301,6 +314,9 @@ fun PhoneClockScreen(
     var now by remember { mutableLongStateOf(fixedNow ?: Wall.now()) }
     var clockView by rememberSaveable { mutableStateOf(startView) }
     var first by rememberSaveable { mutableStateOf<Long?>(null) }
+    // Spirale statt Ring (Reiter SPIRAL) und ihre Zoomstufe; gemerkt wie die Ansicht des Rings.
+    var spiral by rememberSaveable { mutableStateOf(startSpiral) }
+    var zoom by rememberSaveable { mutableStateOf(startZoom) }
     var selected by remember { mutableStateOf<Entry?>(null) }
     // Der Tag, zu dessen laufendem oder nächstem Termin die Liste schon gescrollt hat (#96).
     var scrolledFor by remember { mutableStateOf<Long?>(null) }
@@ -346,7 +362,8 @@ fun PhoneClockScreen(
     }
 
     val entries = when {
-        showcase -> ShowcaseDay.of(now).first
+        // Die ausgedachte Woche (Spirale); an ihrem Tag dasselbe wie ShowcaseDay.of().
+        showcase -> ShowcaseDay.week(now).first
         demo -> DemoDay.entries(now)
         else -> state.data?.entries ?: emptyList()
     }
@@ -357,14 +374,23 @@ fun PhoneClockScreen(
     // Wie setHours() im Web und auf der Uhr: ein gewähltes Fenster bleibt; ist es das
     // laufende, gilt wieder jetzt.
     fun setView(next: ClockView) {
+        spiral = false
         if (next == clockView) return
         val start = first?.let { if (next.rolling > 0) it else it - ClockGeometry.mod(it, next.length) }
         clockView = next
         first = if (ClockGeometry.isCurrent(start, now, next)) null else start
     }
 
+    // Minus und Plus: im Ring ein Fenster zurück oder vor, in der Spirale heraus (Woche) oder
+    // hinein (drei Tage) wie die Krone der Uhr.
     fun step(n: Int) {
-        first = ClockGeometry.stepWindow(first, n, now, clockView)
+        if (spiral) {
+            val next = if (n > 0) SpiralZoom.THREE_DAYS else SpiralZoom.WEEK
+            if (next == zoom) return
+            zoom = next
+        } else {
+            first = ClockGeometry.stepWindow(first, n, now, clockView)
+        }
         view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
     }
 
@@ -375,13 +401,15 @@ fun PhoneClockScreen(
         scope.launch { repository.refresh(force = true, sync = true) }
     }
 
-    // Der Tag der Liste: der des Fensters (rollend: die Zeit, um die es rollt).
-    val ref = first?.let { it + clockView.rolling } ?: now
+    // Der Tag der Liste: der des Fensters (rollend: die Zeit, um die es rollt); in der Spirale der
+    // Tag des gewählten Eintrags, sonst heute.
+    val ref = if (spiral) selected?.start ?: now else first?.let { it + clockView.rolling } ?: now
     val dayStart = ref - ClockGeometry.mod(ref, 86_400)
-    // In 24 h der ganze Tag, in 12 h und 1 h nur, was das Fenster der Uhr berührt (User
-    // 27.11.2026): dieselben Termine wie auf dem Zifferblatt.
-    val windowStart = if (clockView == ClockView.DAY) dayStart else first ?: ClockGeometry.currentFirst(now, clockView)
-    val windowEnd = if (clockView == ClockView.DAY) dayStart + 86_400 else windowStart + clockView.length
+    // In 24 h und in der Spirale der ganze Tag, in 12 h und 1 h nur, was das Fenster der Uhr berührt
+    // (User 27.11.2026): dieselben Termine wie auf dem Zifferblatt.
+    val wholeDay = spiral || clockView == ClockView.DAY
+    val windowStart = if (wholeDay) dayStart else first ?: ClockGeometry.currentFirst(now, clockView)
+    val windowEnd = if (wholeDay) dayStart + 86_400 else windowStart + clockView.length
     val dayEntries = entriesBetween(entries, windowStart, windowEnd)
     val data = state.data
     // Außerhalb der geladenen Tage: der Zeitraum aus from und to der Antwort (seit 27.11.2026
@@ -414,7 +442,18 @@ fun PhoneClockScreen(
     }
 
     val clock: @Composable (Dp) -> Unit = { size ->
-        ClockFace(
+        if (spiral) SpiralFace(
+            entries = entries,
+            now = now,
+            zoom = zoom,
+            palette = palette,
+            fontScale = scale,
+            selected = selected,
+            // Tippen auf einen Eintrag wählt ihn (nochmals: abwählen), daneben hebt es die Wahl auf.
+            onTap = { hit -> selected = if (hit == selected) null else hit },
+            onLongPress = ::reset,
+            modifier = Modifier.size(size),
+        ) else ClockFace(
             entries = entries,
             now = now,
             view = clockView,
@@ -451,7 +490,7 @@ fun PhoneClockScreen(
         )
     }
     val tools: @Composable () -> Unit = {
-        Toolbar(clockView, palette, ::setView, ::step, ::reset, onSettings)
+        Toolbar(clockView, spiral, palette, ::setView, { spiral = true }, ::step, ::reset, onSettings)
     }
     val list: @Composable (Modifier) -> Unit = { modifier ->
         // Ohne das Recht am Kalender: statt der Termine die Erklärung mit dem Knopf zur Abfrage.
@@ -564,37 +603,50 @@ internal fun timeLabel(e: Entry, dayStart: Long, texts: ClockTexts = ClockTexts.
 @Composable
 private fun Toolbar(
     current: ClockView,
+    spiral: Boolean,
     palette: ClockPalette,
     onView: (ClockView) -> Unit,
+    onSpiral: () -> Unit,
     onStep: (Int) -> Unit,
     onReset: () -> Unit,
     onSettings: () -> Unit,
 ) {
     val texts = ClockTexts.of()
-    val (previous, next) = when (current) {
-        ClockView.DAY -> texts.previousDay to texts.nextDay
-        ClockView.HALF -> texts.previousHalf to texts.nextHalf
-        ClockView.HOUR -> texts.previousHour to texts.nextHour
+    val (previous, next) = when {
+        spiral -> texts.spiralWeek to texts.spiralDays
+        current == ClockView.DAY -> texts.previousDay to texts.nextDay
+        current == ClockView.HALF -> texts.previousHalf to texts.nextHalf
+        else -> texts.previousHour to texts.nextHour
     }
-    Row(
-        Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        listOf(ClockView.DAY to "24 H", ClockView.HALF to "12 H", ClockView.HOUR to "1 H").forEach { (v, label) ->
-            Pill(label, palette, filled = v == current, tab = true, description = texts.view.format(label)) { onView(v) }
+    // Mit dem vierten Reiter passt die Leiste hochkant nur mit schmaleren Knöpfen und engeren
+    // Abständen (compact); mit genug Platz (quer, Tablet) bleibt sie, wie sie war.
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val compact = maxWidth < TOOLBAR_WIDE
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            listOf(ClockView.DAY to "24 H", ClockView.HALF to "12 H", ClockView.HOUR to "1 H").forEach { (v, label) ->
+                Pill(label, palette, filled = !spiral && v == current, tab = true, description = texts.view.format(label), compact = compact) { onView(v) }
+            }
+            Pill(texts.spiral, palette, filled = spiral, tab = true, description = texts.view.format(texts.spiral), compact = compact) { onSpiral() }
+            Spacer(Modifier.weight(1f))
+            Pill("−", palette, description = previous, compact = compact) { onStep(-1) }
+            Pill("+", palette, description = next, compact = compact) { onStep(1) }
+            Pill("↺", palette, description = texts.backToNow, compact = compact) { onReset() }
+            Pill("⚙", palette, description = texts.settings, compact = compact) { onSettings() }
         }
-        Spacer(Modifier.weight(1f))
-        Pill("−", palette, description = previous) { onStep(-1) }
-        Pill("+", palette, description = next) { onStep(1) }
-        Pill("↺", palette, description = texts.backToNow) { onReset() }
-        Pill("⚙", palette, description = texts.settings) { onSettings() }
     }
 }
+
+/** Ab dieser Breite hat die Leiste Platz für Knöpfe in voller Breite (4 Reiter, 4 Knöpfe, Abstände). */
+private val TOOLBAR_WIDE = 470.dp
 
 /**
  * Knopf der Leisten: filled = gewählt (gefüllt), tab = Schrift wie die Ansichten (sonst größer, für
  * Zeichen). role: Vorgabe Reiter bei tab, sonst Knopf; Role.Switch für einen Schalter (filled = an).
+ * compact: schmaler (mindestens 40 dp, weniger Rand) für die volle Leiste der Uhr hochkant.
  */
 @Composable
 internal fun Pill(
@@ -604,12 +656,13 @@ internal fun Pill(
     tab: Boolean = false,
     description: String,
     role: Role = if (tab) Role.Tab else Role.Button,
+    compact: Boolean = false,
     onClick: () -> Unit,
 ) {
     val shape = GROUP_SHAPE
     Box(
         Modifier
-            .defaultMinSize(minWidth = 48.dp)
+            .defaultMinSize(minWidth = if (compact) 40.dp else 48.dp)
             .height(40.dp)
             .clip(shape)
             .background(if (filled) palette.frame else CARD_BG)
@@ -622,7 +675,7 @@ internal fun Pill(
                     else -> Modifier.clickable(role = role, onClick = onClick)
                 },
             )
-            .padding(horizontal = 12.dp),
+            .padding(horizontal = if (compact) 5.dp else 12.dp),
         contentAlignment = Alignment.Center,
     ) {
         val color = if (filled) LocalPhoneColors.current.onAccent else palette.frame
