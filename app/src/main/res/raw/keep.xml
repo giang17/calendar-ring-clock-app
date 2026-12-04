@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Resource shrinking (release builds): Play services read android_wear_capabilities by name at
+     run time, no code refers to it. Without this file the array is removed and watch and phone do
+     not find each other in the Data Layer. A tools:keep in res/values is not honoured. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@array/android_wear_capabilities" />

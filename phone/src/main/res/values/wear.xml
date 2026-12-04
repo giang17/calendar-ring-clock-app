@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Die Uhr findet die Handy-App über diese Fähigkeit (WatchLink.CAPABILITY, Plan Datenquelle Phase 3). -->
-<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@array/android_wear_capabilities">
+<resources>
     <string-array name="android_wear_capabilities" translatable="false">
         <item>calendar_clock_phone</item>
     </string-array>
