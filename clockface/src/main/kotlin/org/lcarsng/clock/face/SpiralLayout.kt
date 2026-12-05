@@ -71,9 +71,12 @@ enum class SpiralZoom(val days: Int, val before: Int, val legs: Boolean) {
     WEEK(9, 1, false),
     THREE_DAYS(3, 1, true);
 
-    /** Die Spirale um jetzt: die erste Windung beginnt before Tage vor heute um Mitternacht. */
-    fun spec(now: Long, inner: Double): SpiralSpec = SpiralSpec(
-        start = now - ClockGeometry.mod(now, 86_400L) - before * 86_400L,
+    /**
+     * Die Spirale um jetzt: die erste Windung beginnt before Tage vor heute um Mitternacht, mit
+     * shift um so viele Tage verschoben (Minus und Plus im Handy, User 05.12.2026; 0 = um heute).
+     */
+    fun spec(now: Long, inner: Double, shift: Int = 0): SpiralSpec = SpiralSpec(
+        start = now - ClockGeometry.mod(now, 86_400L) + (shift - before) * 86_400L,
         turns = days,
         inner = inner,
         legs = legs,

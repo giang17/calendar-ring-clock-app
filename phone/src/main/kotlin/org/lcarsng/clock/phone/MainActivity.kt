@@ -53,6 +53,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -135,9 +136,10 @@ private val SPACE = Color(0xFF001B33)
  * Querformat: die Uhr links, Leiste und Liste rechts.
  *
  * Seit 04.12.2026 der vierte Reiter SPIRAL: statt des Rings die Spirale der Woche (SpiralFace, wie
- * die zweite Seite der Uhr). Minus und Plus zoomen dort zwischen der Woche und drei Tagen, ebenso
- * ein Tippen auf die Uhrzeit in der Mitte (seit 05.12.2026); Tippen auf einen Eintrag wählt ihn,
- * die Liste zeigt dann seinen Tag (sonst heute).
+ * die zweite Seite der Uhr). Ein Tippen auf die Uhrzeit in der Mitte wechselt zwischen der Woche
+ * und drei Tagen, Minus und Plus schieben die Spirale einen Tag zurück oder vor, ↺ zurück um heute
+ * (seit 05.12.2026); Tippen auf einen Eintrag wählt ihn, die Liste zeigt dann seinen Tag (sonst
+ * heute, verschoben mit Minus und Plus).
  *
  * Für Bildschirmfotos per Intent: now (Wanduhrzeit, z. B. 2026-11-24T13:20, hält die Zeit
  * an), view (24, 12, 1), page (spiral: mit der Spirale beginnen), zoom (3: drei Tage statt der
@@ -319,6 +321,8 @@ fun PhoneClockScreen(
     // Spirale statt Ring (Reiter SPIRAL) und ihre Zoomstufe; gemerkt wie die Ansicht des Rings.
     var spiral by rememberSaveable { mutableStateOf(startSpiral) }
     var zoom by rememberSaveable { mutableStateOf(startZoom) }
+    // Um so viele Tage ist die Spirale verschoben (Minus und Plus, User 05.12.2026); 0 = um heute.
+    var shift by rememberSaveable { mutableIntStateOf(0) }
     var selected by remember { mutableStateOf<Entry?>(null) }
     // Der Tag, zu dessen laufendem oder nächstem Termin die Liste schon gescrollt hat (#96).
     var scrolledFor by remember { mutableStateOf<Long?>(null) }
@@ -383,29 +387,33 @@ fun PhoneClockScreen(
         first = if (ClockGeometry.isCurrent(start, now, next)) null else start
     }
 
-    // Minus und Plus: im Ring ein Fenster zurück oder vor, in der Spirale heraus (Woche) oder
-    // hinein (drei Tage) wie die Krone der Uhr.
+    // Minus und Plus: im Ring ein Fenster zurück oder vor, in der Spirale einen Tag (wie der Ring
+    // in 24 h, User 05.12.2026; bis dahin zoomten sie, das macht jetzt ein Tippen auf die Mitte).
     fun step(n: Int) {
         if (spiral) {
-            val next = if (n > 0) SpiralZoom.THREE_DAYS else SpiralZoom.WEEK
-            if (next == zoom) return
-            zoom = next
+            shift += n
         } else {
             first = ClockGeometry.stepWindow(first, n, now, clockView)
         }
         view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
     }
 
+    fun zoomSpiral() {
+        zoom = zoom.next()
+        view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+    }
+
     fun reset() {
         first = null
+        shift = 0
         selected = null
         view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
         scope.launch { repository.refresh(force = true, sync = true) }
     }
 
     // Der Tag der Liste: der des Fensters (rollend: die Zeit, um die es rollt); in der Spirale der
-    // Tag des gewählten Eintrags, sonst heute.
-    val ref = if (spiral) selected?.start ?: now else first?.let { it + clockView.rolling } ?: now
+    // Tag des gewählten Eintrags, sonst heute, um shift Tage verschoben.
+    val ref = if (spiral) selected?.start ?: (now + shift * 86_400L) else first?.let { it + clockView.rolling } ?: now
     val dayStart = ref - ClockGeometry.mod(ref, 86_400)
     // In 24 h und in der Spirale der ganze Tag, in 12 h und 1 h nur, was das Fenster der Uhr berührt
     // (User 27.11.2026): dieselben Termine wie auf dem Zifferblatt.
@@ -448,13 +456,14 @@ fun PhoneClockScreen(
             entries = entries,
             now = now,
             zoom = zoom,
+            shift = shift,
             palette = palette,
             fontScale = scale,
             selected = selected,
             // Tippen auf einen Eintrag wählt ihn (nochmals: abwählen), daneben hebt es die Wahl auf.
             onTap = { hit -> selected = if (hit == selected) null else hit },
             // Tippen auf die Uhrzeit in der Mitte wechselt Woche und drei Tage (User 05.12.2026).
-            onCentreTap = { step(if (zoom == SpiralZoom.WEEK) 1 else -1) },
+            onCentreTap = ::zoomSpiral,
             onLongPress = ::reset,
             // Ganztägiges als Bögen: auf dem Handy ist Platz (Wahl des Users 05.12.2026).
             allDay = SpiralAllDay.ARC,

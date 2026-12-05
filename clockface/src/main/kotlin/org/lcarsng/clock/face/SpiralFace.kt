@@ -95,7 +95,8 @@ private const val PAST_LEAD = 1.0 / 48
  * (Handy: wechselt Woche und drei Tage, User 05.12.2026).
  *
  * now und alle Zeiten der Einträge sind Wanduhrzeit (Model.kt). zoom: WEEK (9 Tage, Fahrten als
- * ein Bogen) oder THREE_DAYS (mit Etappen). Ganztägige Einträge liegen als Ebene 0 unter den übrigen
+ * ein Bogen) oder THREE_DAYS (mit Etappen); shift verschiebt die Windungen um so viele Tage (0: um
+ * heute; Speiche und Dimmen bleiben bei jetzt). Ganztägige Einträge liegen als Ebene 0 unter den übrigen
  * auf der Linie ihrer Tage (allDay: dünne Linien oder Bögen), mehrere nebeneinander; oben an jeder
  * Windung lassen sie dem Kürzel Platz. Einen Ruhemodus
  * hat die Spirale nicht (dort bleibt der Ring in 24 h, Wahl des Users 03.12.2026).
@@ -106,6 +107,7 @@ fun SpiralFace(
     now: Long,
     modifier: Modifier = Modifier,
     zoom: SpiralZoom = SpiralZoom.WEEK,
+    shift: Int = 0,
     palette: ClockPalette = ClockPalette(),
     dimPast: Boolean = true,
     locale: Locale = Locale.getDefault(),
@@ -153,6 +155,7 @@ fun SpiralFace(
         val (layout, unit) = drawSpiral(
             measurer, entries, now, zoom, palette, dimPast, locale, fontScale, numerals, fontFamily, selected, centreFrames,
             allDay = allDay,
+            shift = shift,
         )
         drawn[0] = layout
         drawn[1] = unit
@@ -179,6 +182,7 @@ fun DrawScope.drawSpiral(
     centreFrames: Boolean,
     showTime: Boolean = true,
     allDay: SpiralAllDay = SpiralAllDay.LINE,
+    shift: Int = 0,
 ): Pair<SpiralLayout, Float> {
     // Einheiten der Zeichnung → Pixel.
     val unit = size.minDimension / (2 * ClockGeometry.HALF).toFloat()
@@ -205,7 +209,7 @@ fun DrawScope.drawSpiral(
     val halfWidth = maxOf(room.size.width, time.size.width) / 2.0 / unit + FRAME_PAD_X
     val halfHeight = room.size.height / 2.0 / unit + FRAME_PAD_Y
     val corner = hypot(halfWidth, halfHeight)
-    val layout = Spiral.layout(entries, now, zoom.spec(now, corner + ClockGeometry.CLEAR), locale)
+    val layout = Spiral.layout(entries, now, zoom.spec(now, corner + ClockGeometry.CLEAR, shift), locale)
     val spec = layout.spec
 
     fun line(u0: Double, u1: Double, shift: Double = 0.0) = Path().apply {

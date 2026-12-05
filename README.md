@@ -79,7 +79,8 @@ Your app or language is not listed? [Open a New trip source issue](https://githu
   have to get off (on Wear OS 6 an ordinary ongoing notification). Without a paired watch, the phone app
   shows it instead.
 - **Phone app:** the same clock and the list of your day (tap the clock to switch 24 h, 12 h, 1 h; swipe
-  to look ahead; SPIRAL shows the week as a spiral, − and +, or a tap on the time in the centre, zoom between the week and three days), in
+  to look ahead; SPIRAL shows the week as a spiral: tap the time in the centre to zoom between the week and three
+  days, − and + move it a day back or ahead), in
   the colours of your wallpaper; in landscape, the settings open next to the clock. It
   reads the phone's calendars and sends them to your watch.
 - **Phone widget** for the home screen: the clock alone when small, with the next appointments when

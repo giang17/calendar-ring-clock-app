@@ -268,6 +268,15 @@ class SpiralLayoutTest {
     }
 
     @Test
+    fun verschoben() {
+        // Zwei Tage vor: die Woche beginnt am Di 01.12. statt am So 29.11.; jetzt liegt weiter innen.
+        val moved = SpiralZoom.WEEK.spec(now, inner, shift = 2)
+        assertEquals(t("2026-12-01T00:00"), moved.start)
+        assertEquals(week.turnOf(now) - 2, moved.turnOf(now), eps)
+        assertNull(Spiral.layout(emptyList(), now, SpiralZoom.THREE_DAYS.spec(now, inner, shift = 2), Locale.ENGLISH).now)
+    }
+
+    @Test
     fun mitte() {
         val l = layout()
         assertTrue(Spiral.inCentre(l, 0.0, 0.0))
