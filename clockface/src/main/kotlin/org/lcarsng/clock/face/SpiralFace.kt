@@ -90,7 +90,9 @@ private const val PAST_LEAD = 1.0 / 48
  * jeder Windung das Kürzel ihres Tags (in der Schrift des Systems, LABEL_FONT). Rand, Farben und
  * Schrift sonst wie ClockFace. Keine eigene Bedienung: Wischen und Krone gehören dem Nutzer (die App
  * wechselt zoom); mit onTap meldet die Spirale den getippten Eintrag (null: daneben; Spiral.hit,
- * 24 dp Spielraum), selected hebt einen hervor, onLongPress wie bei ClockFace.
+ * 24 dp Spielraum), selected hebt einen hervor, onLongPress wie bei ClockFace. onCentreTap: ein
+ * Tippen in die Mitte (innerhalb der innersten Windung, Spiral.inCentre) geht dorthin statt an onTap
+ * (Handy: wechselt Woche und drei Tage, User 05.12.2026).
  *
  * now und alle Zeiten der Einträge sind Wanduhrzeit (Model.kt). zoom: WEEK (9 Tage, Fahrten als
  * ein Bogen) oder THREE_DAYS (mit Etappen). Ganztägige Einträge liegen als Ebene 0 unter den übrigen
@@ -115,21 +117,30 @@ fun SpiralFace(
     onLongPress: (() -> Unit)? = null,
     centreFrames: Boolean = true,
     allDay: SpiralAllDay = SpiralAllDay.LINE,
+    onCentreTap: (() -> Unit)? = null,
 ) {
     val measurer = rememberTextMeasurer()
     // Die zuletzt gezeichnete Lage für die Trefferprüfung (kein State: ändert nichts am Bild).
     val drawn = remember { arrayOfNulls<Any>(2) }
     val tapped by rememberUpdatedState(onTap)
     val longPressed by rememberUpdatedState(onLongPress)
-    val tap = if (onTap == null && onLongPress == null) Modifier else Modifier.pointerInput(onTap != null, onLongPress != null) {
+    val centreTapped by rememberUpdatedState(onCentreTap)
+    val tap = if (onTap == null && onLongPress == null && onCentreTap == null) Modifier else Modifier.pointerInput(onTap != null, onLongPress != null, onCentreTap != null) {
         detectTapGestures(
             onLongPress = if (onLongPress == null) null else { _ -> longPressed?.invoke() },
-            onTap = if (onTap == null) null else { p ->
+            onTap = if (onTap == null && onCentreTap == null) null else { p ->
                 val layout = drawn[0] as? SpiralLayout
                 if (layout != null) {
                     val unit = drawn[1] as Float
-                    val slack = 24.dp.toPx() / unit
-                    tapped?.invoke(Spiral.hit(layout, ((p.x - size.width / 2f) / unit).toDouble(), ((p.y - size.height / 2f) / unit).toDouble(), slack.toDouble()))
+                    val x = ((p.x - size.width / 2f) / unit).toDouble()
+                    val y = ((p.y - size.height / 2f) / unit).toDouble()
+                    val centre = centreTapped
+                    if (centre != null && Spiral.inCentre(layout, x, y)) {
+                        centre()
+                    } else {
+                        val slack = 24.dp.toPx() / unit
+                        tapped?.invoke(Spiral.hit(layout, x, y, slack.toDouble()))
+                    }
                 }
             },
         )

@@ -268,6 +268,14 @@ class SpiralLayoutTest {
     }
 
     @Test
+    fun mitte() {
+        val l = layout()
+        assertTrue(Spiral.inCentre(l, 0.0, 0.0))
+        assertTrue(Spiral.inCentre(l, inner - 1, 0.0))
+        assertFalse(Spiral.inCentre(l, 0.0, -(inner + 1)))
+    }
+
+    @Test
     fun trefferKurzVorLang() {
         // Zwei Einträge auf derselben Linie: der kürzere liegt oben und gewinnt.
         val duty = Entry(t("2026-11-30T06:00"), t("2026-11-30T14:00"), mark = "duty")

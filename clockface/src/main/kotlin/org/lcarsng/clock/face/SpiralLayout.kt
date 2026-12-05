@@ -241,6 +241,12 @@ object Spiral {
     }
 
     /**
+     * Liegt die Stelle (x, y) der Zeichnung (Einheiten, Mitte = 0) in der Mitte, innerhalb der
+     * innersten Windung (dort steht der Kasten der Uhrzeit)?
+     */
+    fun inCentre(layout: SpiralLayout, x: Double, y: Double): Boolean = hypot(x, y) < layout.spec.inner
+
+    /**
      * Welcher Eintrag liegt an der Stelle (x, y) der Zeichnung (Einheiten, Mitte = 0, y nach unten)?
      * Wie Clock.hit: Punkte vor Bögen, sonst der nächste, bei Gleichstand der oben gezeichnete.
      * Ein Bogen trifft, wenn die Stelle auf einer seiner Windungen liegt (± halbe Breite + Spielraum)

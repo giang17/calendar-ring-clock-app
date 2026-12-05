@@ -135,8 +135,9 @@ private val SPACE = Color(0xFF001B33)
  * Querformat: die Uhr links, Leiste und Liste rechts.
  *
  * Seit 04.12.2026 der vierte Reiter SPIRAL: statt des Rings die Spirale der Woche (SpiralFace, wie
- * die zweite Seite der Uhr). Minus und Plus zoomen dort zwischen der Woche und drei Tagen; Tippen
- * auf einen Eintrag wählt ihn, die Liste zeigt dann seinen Tag (sonst heute).
+ * die zweite Seite der Uhr). Minus und Plus zoomen dort zwischen der Woche und drei Tagen, ebenso
+ * ein Tippen auf die Uhrzeit in der Mitte (seit 05.12.2026); Tippen auf einen Eintrag wählt ihn,
+ * die Liste zeigt dann seinen Tag (sonst heute).
  *
  * Für Bildschirmfotos per Intent: now (Wanduhrzeit, z. B. 2026-11-24T13:20, hält die Zeit
  * an), view (24, 12, 1), page (spiral: mit der Spirale beginnen), zoom (3: drei Tage statt der
@@ -452,6 +453,8 @@ fun PhoneClockScreen(
             selected = selected,
             // Tippen auf einen Eintrag wählt ihn (nochmals: abwählen), daneben hebt es die Wahl auf.
             onTap = { hit -> selected = if (hit == selected) null else hit },
+            // Tippen auf die Uhrzeit in der Mitte wechselt Woche und drei Tage (User 05.12.2026).
+            onCentreTap = { step(if (zoom == SpiralZoom.WEEK) 1 else -1) },
             onLongPress = ::reset,
             // Ganztägiges als Bögen: auf dem Handy ist Platz (Wahl des Users 05.12.2026).
             allDay = SpiralAllDay.ARC,
