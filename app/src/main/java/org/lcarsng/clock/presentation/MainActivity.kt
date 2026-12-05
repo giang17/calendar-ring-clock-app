@@ -91,9 +91,9 @@ private const val SPIRAL_PAGE = 1
  * Krone blättert um die Länge der Ansicht vor und zurück (wie Plus und Minus), lange
  * drücken holt neu und kehrt zu jetzt zurück. Wischen nach links führt zur Spirale der Woche
  * (SpiralFace, seit 03.12.2026), Wischen nach rechts zurück zum Ring und vom Ring aus der App. In
- * der Spirale zoomt die Krone eine Stufe hinein oder heraus (Woche, drei Tage, der Tag in
- * 6-h-Windungen), ein Tippen irgendwo wechselt im Kreis (User 04. und 05.12.2026; Termine sind auf der
- * Uhr nicht wählbar), lange drücken holt neu. Im Ruhemodus (Ambient) immer der Ring in 24 h, ohne Dimmen und mit gedämpften
+ * der Spirale wechselt ein Tippen irgendwo die Stufe im Kreis (Woche, drei Tage, der Tag in
+ * 6-h-Windungen), die Krone schiebt sie einen Tag zurück oder vor wie den Ring in 24 h (User 04. und
+ * 05.12.2026; Termine sind auf der Uhr nicht wählbar), lange drücken holt neu. Im Ruhemodus (Ambient) immer der Ring in 24 h, ohne Dimmen und mit gedämpften
  * Farben, neu gezeichnet zu jeder Minute; danach wieder die Seite, die offen war.
  *
  * Für Bildschirmfotos lassen sich per Intent setzen: now (Wanduhrzeit, z. B.
@@ -281,6 +281,8 @@ fun ClockScreen(
     // öffnet der Pager wieder auf der Seite, die offen war.
     val pager = rememberPagerState(initialPage = startPage) { 2 }
     var zoom by rememberSaveable { mutableStateOf(startZoom) }
+    // Spirale: um so viele Tage verschoben (Krone, User 05.12.2026; 0 = um heute).
+    var shift by rememberSaveable { mutableIntStateOf(0) }
 
     // Ohne Handy-App liest die Uhr den Auszug des Systems (Plan Datenquelle, Frage 4) und braucht
     // dafür das Recht READ_CALENDAR. Gefragt wird bei jeder Rückkehr, bis eine Antwort kam: läuft
@@ -331,16 +333,21 @@ fun ClockScreen(
         view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
     }
 
-    // Spirale: die Krone zoomt eine Stufe hinein (Woche → drei Tage → Tag) oder heraus, Tippen
-    // wechselt im Kreis; ein Tick je Wechsel.
-    fun zoomTo(next: SpiralZoom) {
-        if (zoom == next) return
-        zoom = next
+    // Spirale: Tippen wechselt die Stufe im Kreis (Woche → drei Tage → Tag), die Krone schiebt sie
+    // einen Tag zurück oder vor wie den Ring in 24 h (User 05.12.2026); ein Tick je Schritt.
+    fun nextZoom() {
+        zoom = zoom.next()
+        view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+    }
+
+    fun shiftDays(n: Int) {
+        shift += n
         view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
     }
 
     fun refreshNow() {
         first = null
+        shift = 0
         view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
         scope.launch { repository.refresh(force = true, sync = true) }
     }
@@ -441,18 +448,19 @@ fun ClockScreen(
                     flingBehavior = PagerScaffoldDefaults.snapWithSpringFlingBehavior(pager),
                 ) { page ->
                     if (page == SPIRAL_PAGE) {
-                        // Die Krone zoomt eine Stufe hinein oder heraus, Tippen wechselt im Kreis.
-                        Box(Modifier.fillMaxSize().crown { zoomTo(if (it > 0) zoom.zoomIn() else zoom.zoomOut()) }) {
+                        // Die Krone schiebt einen Tag, Tippen wechselt die Stufe im Kreis.
+                        Box(Modifier.fillMaxSize().crown { shiftDays(it) }) {
                             SpiralFace(
                                 entries = entries,
                                 now = now,
                                 zoom = zoom,
+                                shift = shift,
                                 palette = palette,
                                 dimPast = look.dim,
                                 fontScale = look.scale,
                                 numerals = look.numerals,
                                 modifier = Modifier.fillMaxSize(),
-                                onTap = { zoomTo(zoom.next()) },
+                                onTap = { nextZoom() },
                                 onLongPress = { refreshNow() },
                             )
                         }

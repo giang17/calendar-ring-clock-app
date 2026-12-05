@@ -76,7 +76,8 @@ enum class SpiralZoom(val days: Int, val before: Int, val legs: Boolean, val tur
 
     /**
      * Die Spirale um jetzt: die erste Windung beginnt before Tage vor heute um Mitternacht, mit
-     * shift um so viele Tage verschoben (Minus und Plus im Handy, User 05.12.2026; 0 = um heute).
+     * shift um so viele Tage verschoben (Minus und Plus im Handy, Krone der Uhr, User 05.12.2026; 0 = um
+     * heute).
      */
     fun spec(now: Long, inner: Double, shift: Int = 0): SpiralSpec = SpiralSpec(
         start = now - ClockGeometry.mod(now, 86_400L) + (shift - before) * 86_400L,
@@ -88,12 +89,6 @@ enum class SpiralZoom(val days: Int, val before: Int, val legs: Boolean, val tur
 
     /** Die nächste Stufe im Kreis (Tippen): Woche → drei Tage → Tag → Woche. */
     fun next(): SpiralZoom = entries[(ordinal + 1) % entries.size]
-
-    /** Eine Stufe hinein (Krone), am Tag bleibt es. */
-    fun zoomIn(): SpiralZoom = entries[min(ordinal + 1, entries.size - 1)]
-
-    /** Eine Stufe heraus (Krone), an der Woche bleibt es. */
-    fun zoomOut(): SpiralZoom = entries[max(ordinal - 1, 0)]
 }
 
 /** Ein Stück eines Bogens auf der Linie, von u0 bis u1 in Umläufen; dotted = Fußweg. */

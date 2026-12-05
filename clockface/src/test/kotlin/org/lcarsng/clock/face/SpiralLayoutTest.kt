@@ -46,16 +46,10 @@ class SpiralLayoutTest {
         assertEquals(t("2026-12-01T00:00"), day.end)
         assertTrue(day.legs)
         assertEquals(36.0, day.pitch, eps)
-        // Tippen im Kreis, die Krone mit Anschlag an beiden Enden.
+        // Tippen im Kreis.
         assertEquals(SpiralZoom.THREE_DAYS, SpiralZoom.WEEK.next())
         assertEquals(SpiralZoom.DAY, SpiralZoom.THREE_DAYS.next())
         assertEquals(SpiralZoom.WEEK, SpiralZoom.DAY.next())
-        assertEquals(SpiralZoom.THREE_DAYS, SpiralZoom.WEEK.zoomIn())
-        assertEquals(SpiralZoom.DAY, SpiralZoom.THREE_DAYS.zoomIn())
-        assertEquals(SpiralZoom.DAY, SpiralZoom.DAY.zoomIn())
-        assertEquals(SpiralZoom.THREE_DAYS, SpiralZoom.DAY.zoomOut())
-        assertEquals(SpiralZoom.WEEK, SpiralZoom.THREE_DAYS.zoomOut())
-        assertEquals(SpiralZoom.WEEK, SpiralZoom.WEEK.zoomOut())
     }
 
     @Test
