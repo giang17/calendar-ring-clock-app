@@ -110,8 +110,19 @@ data class SpiralItem(
 data class SpiralLabel(val text: String, val u: Double, val r: Double, val today: Boolean)
 
 /**
+ * Ein ganztägiger Eintrag auf der Spirale (Wahl des Users 05.12.2026): über seine Tage auf der Linie,
+ * unter den Einträgen mit Uhrzeit. u0 und u1 seine Stellen (am Rand abgeschnitten). Überlappende
+ * liegen nebeneinander: lane ist seine Bahn, lanes die Zahl der Bahnen seiner Gruppe (Einträge, die
+ * sich über Ketten überlappen); die Bahnen einer Gruppe liegen mittig um die Linie.
+ */
+data class SpiralDay(val entry: Entry, val u0: Double, val u1: Double, val lane: Int, val lanes: Int) {
+    /** Radialer Versatz der Bahn bei step Einheiten von Bahn zu Bahn (außen positiv). */
+    fun shift(step: Double): Double = (lane - (lanes - 1) / 2.0) * step
+}
+
+/**
  * Alles, was SpiralFace zeichnet. items: Bögen in der Reihenfolge der Zeichnung (lange zuerst,
- * kurze darüber, Punkte zuletzt). now: Stelle von jetzt oder null außerhalb der Spirale (dort
+ * kurze darüber, Punkte zuletzt); days: die ganztägigen, darunter. now: Stelle von jetzt oder null außerhalb der Spirale (dort
  * Speiche und Ring). width: Breite der Bögen, dot: Radius der Punkte, beide nach dem Abstand der
  * Windungen höchstens so groß wie im Ring.
  */
@@ -123,6 +134,7 @@ data class SpiralLayout(
     val now: Double?,
     val width: Double,
     val dot: Double,
+    val days: List<SpiralDay> = emptyList(),
 )
 
 object Spiral {
@@ -132,8 +144,9 @@ object Spiral {
     private const val DOT_SHARE = 0.35
 
     /**
-     * Die Spirale für jetzt. Ganztägige Einträge fehlen (wie in der Tagesansicht der Site), Einträge
-     * kürzer als spec.dotBelow sind Punkte, alle übrigen Bögen auf der Linie, an den Enden der
+     * Die Spirale für jetzt. Ganztägige Einträge stehen getrennt in days (unter den übrigen, Wahl
+     * des Users 05.12.2026; die Tagesansicht der Site lässt sie weg), Einträge kürzer als
+     * spec.dotBelow sind Punkte, alle übrigen Bögen auf der Linie, an den Enden der
      * Spirale abgeschnitten (ohne „…“). Mit spec.legs verlaufen Einträge mit Etappen in ihren
      * Etappen wie im Ring. Überlappende Einträge liegen auf derselben Linie übereinander, kurze oben.
      */
@@ -142,7 +155,7 @@ object Spiral {
         val end = spec.end
         val items = mutableListOf<SpiralItem>()
         for (entry in entries) {
-            if (entry.allDay) continue
+            if (entry.allDay) continue  // in days()
             val s = entry.start
             val stop = max(entry.end, s)
             if ((stop - s).toDouble() / spec.turn < spec.dotBelow) {
@@ -196,7 +209,35 @@ object Spiral {
             now = if (now in start until end) spec.turnOf(now) else null,
             width = min(ClockGeometry.WIDTH, spec.pitch * WIDTH_SHARE),
             dot = min(ClockGeometry.DOT, spec.pitch * DOT_SHARE),
+            days = days(entries, spec),
         )
+    }
+
+    /** Die ganztägigen Einträge in der Spirale mit Bahnen (SpiralDay), nach Beginn. */
+    private fun days(entries: List<Entry>, spec: SpiralSpec): List<SpiralDay> {
+        val list = entries.filter { it.allDay && it.end > spec.start && it.start < spec.end }
+            .sortedWith(compareBy<Entry> { it.start }.thenByDescending { it.end })
+        val result = mutableListOf<SpiralDay>()
+        var group = mutableListOf<Pair<Entry, Int>>()
+        var groupEnd = Long.MIN_VALUE
+        val laneEnd = mutableListOf<Long>()
+        fun close() {
+            val lanes = (group.maxOfOrNull { it.second } ?: -1) + 1
+            group.forEach { (e, lane) ->
+                result += SpiralDay(e, spec.turnOf(max(e.start, spec.start)), spec.turnOf(min(e.end, spec.end)), lane, lanes)
+            }
+            group = mutableListOf()
+            laneEnd.clear()
+        }
+        for (e in list) {
+            if (e.start >= groupEnd) close()
+            var lane = laneEnd.indexOfFirst { it <= e.start }
+            if (lane < 0) { laneEnd += e.end; lane = laneEnd.size - 1 } else laneEnd[lane] = e.end
+            group += e to lane
+            groupEnd = max(groupEnd, e.end)
+        }
+        close()
+        return result
     }
 
     /**

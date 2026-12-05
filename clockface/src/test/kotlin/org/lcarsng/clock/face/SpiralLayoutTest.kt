@@ -117,11 +117,38 @@ class SpiralLayoutTest {
     }
 
     @Test
-    fun ganztaegigeFehlen() {
+    fun ganztaegigeGetrennt() {
         val birthday = Entry(t("2026-12-01T00:00"), t("2026-12-02T00:00"), allDay = true, mark = "birthday")
         val duty = Entry(t("2026-12-01T13:00"), t("2026-12-01T21:00"), mark = "duty")
-        assertEquals(listOf(duty), layout(birthday, duty).items.map { it.entry })
+        val l = layout(birthday, duty)
+        assertEquals(listOf(duty), l.items.map { it.entry })
+        assertEquals(listOf(birthday), l.days.map { it.entry })
+        // Di 01.12. ist die dritte Windung (Spirale ab So 29.11.): von 2 bis 3 Umläufen, allein mittig.
+        val day = l.days.single()
+        assertEquals(2.0, day.u0, eps)
+        assertEquals(3.0, day.u1, eps)
+        assertEquals(0, day.lane)
+        assertEquals(1, day.lanes)
+        assertEquals(0.0, day.shift(3.2), eps)
         assertTrue(layout(birthday).items.isEmpty())
+    }
+
+    @Test
+    fun ganztaegigeNebeneinander() {
+        // Zwei am selben Tag teilen sich zwei Bahnen mittig um die Linie, der Urlaub danach überlappt
+        // keinen und liegt allein auf der Linie; was über das Ende der Woche reicht, wird abgeschnitten.
+        val nicholas = Entry(t("2026-12-06T00:00"), t("2026-12-07T00:00"), allDay = true, mark = "silver")
+        val advent = Entry(t("2026-12-06T00:00"), t("2026-12-07T00:00"), allDay = true, mark = "link")
+        val holiday = Entry(t("2026-12-07T00:00"), t("2026-12-10T00:00"), allDay = true, mark = "button")
+        val outside = Entry(t("2026-11-20T00:00"), t("2026-11-21T00:00"), allDay = true)
+        val days = layout(nicholas, advent, holiday, outside).days
+        assertEquals(listOf(nicholas, advent, holiday), days.map { it.entry })
+        assertEquals(listOf(0, 1, 0), days.map { it.lane })
+        assertEquals(listOf(2, 2, 1), days.map { it.lanes })
+        assertEquals(-1.6, days[0].shift(3.2), eps)
+        assertEquals(1.6, days[1].shift(3.2), eps)
+        assertEquals(0.0, days[2].shift(3.2), eps)
+        assertEquals(week.turns.toDouble(), days[2].u1, eps)
     }
 
     @Test

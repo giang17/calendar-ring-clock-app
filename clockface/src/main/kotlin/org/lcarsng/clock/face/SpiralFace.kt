@@ -35,13 +35,33 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.util.Locale
+import kotlin.math.floor
 import kotlin.math.hypot
+import kotlin.math.max
 import kotlin.math.min
 
 /**
  * Größe der Kürzel der Tage: so hoch wie Antonio in höchstens LABEL_SIZE (Einheiten der Zeichnung)
  * und höchstens LABEL_SHARE des Abstands der Windungen.
  */
+/**
+ * Ganztägige Einträge in der Spirale (Wahl des Users 05.12.2026): LINE dünne Linien (Uhr), ARC
+ * Bögen gut halb so breit wie die der Einträge (Handy, mehr Platz). Beide auf der Linie unter den
+ * übrigen Einträgen, mehrere nebeneinander.
+ */
+enum class SpiralAllDay { LINE, ARC }
+
+/** Breite der Linien von SpiralAllDay.LINE und Abstand zwischen zwei Bahnen, in Einheiten. */
+private const val ALL_DAY_LINE = 1.6
+private const val ALL_DAY_GAP = 1.6
+
+/** Breite der Bögen von SpiralAllDay.ARC als Anteil der Breite der Bögen, Abstand in Einheiten. */
+private const val ALL_DAY_ARC_SHARE = 0.55
+private const val ALL_DAY_ARC_GAP = 1.8
+
+/** So viel Rand bleibt um das Kürzel eines Tags frei von ganztägigen Linien, in Einheiten. */
+private const val ALL_DAY_LABEL_PAD = 3.0
+
 private const val LABEL_SIZE = 14.0
 private const val LABEL_SHARE = 0.68
 
@@ -73,7 +93,9 @@ private const val PAST_LEAD = 1.0 / 48
  * 24 dp Spielraum), selected hebt einen hervor, onLongPress wie bei ClockFace.
  *
  * now und alle Zeiten der Einträge sind Wanduhrzeit (Model.kt). zoom: WEEK (9 Tage, Fahrten als
- * ein Bogen) oder THREE_DAYS (mit Etappen). Ganztägige Einträge erscheinen nicht. Einen Ruhemodus
+ * ein Bogen) oder THREE_DAYS (mit Etappen). Ganztägige Einträge liegen als Ebene 0 unter den übrigen
+ * auf der Linie ihrer Tage (allDay: dünne Linien oder Bögen), mehrere nebeneinander; oben an jeder
+ * Windung lassen sie dem Kürzel Platz. Einen Ruhemodus
  * hat die Spirale nicht (dort bleibt der Ring in 24 h, Wahl des Users 03.12.2026).
  */
 @Composable
@@ -92,6 +114,7 @@ fun SpiralFace(
     onTap: ((Entry?) -> Unit)? = null,
     onLongPress: (() -> Unit)? = null,
     centreFrames: Boolean = true,
+    allDay: SpiralAllDay = SpiralAllDay.LINE,
 ) {
     val measurer = rememberTextMeasurer()
     // Die zuletzt gezeichnete Lage für die Trefferprüfung (kein State: ändert nichts am Bild).
@@ -118,6 +141,7 @@ fun SpiralFace(
     ) {
         val (layout, unit) = drawSpiral(
             measurer, entries, now, zoom, palette, dimPast, locale, fontScale, numerals, fontFamily, selected, centreFrames,
+            allDay = allDay,
         )
         drawn[0] = layout
         drawn[1] = unit
@@ -143,6 +167,7 @@ fun DrawScope.drawSpiral(
     selected: Entry?,
     centreFrames: Boolean,
     showTime: Boolean = true,
+    allDay: SpiralAllDay = SpiralAllDay.LINE,
 ): Pair<SpiralLayout, Float> {
     // Einheiten der Zeichnung → Pixel.
     val unit = size.minDimension / (2 * ClockGeometry.HALF).toFloat()
@@ -172,8 +197,48 @@ fun DrawScope.drawSpiral(
     val layout = Spiral.layout(entries, now, zoom.spec(now, corner + ClockGeometry.CLEAR), locale)
     val spec = layout.spec
 
-    fun line(u0: Double, u1: Double) = Path().apply {
-        spec.polyline(u0, u1).forEachIndexed { i, (x, y) -> if (i == 0) moveTo(u(x), u(y)) else lineTo(u(x), u(y)) }
+    fun line(u0: Double, u1: Double, shift: Double = 0.0) = Path().apply {
+        spec.polyline(u0, u1, shift = shift).forEachIndexed { i, (x, y) -> if (i == 0) moveTo(u(x), u(y)) else lineTo(u(x), u(y)) }
+    }
+
+    // Kürzel der Tage, höchstens LABEL_SHARE des Abstands der Windungen, auch mit größerer Schrift
+    // (fontScale). Schon hier gemessen: ihre Breite hält die ganztägigen Linien von ihnen fern.
+    val labelSize = min(LABEL_SIZE, spec.pitch * LABEL_SHARE / fontScale) * ANTONIO_CAP_HEIGHT / LABEL_CAP_HEIGHT
+    val labelTexts = layout.labels.map { label ->
+        measure(
+            label.text,
+            (if (label.today) style(labelSize, palette.text, FontWeight.Bold) else style(labelSize, palette.frame, FontWeight.Medium, alpha = LABEL_OPACITY))
+                .copy(fontFamily = LABEL_FONT),
+        )
+    }
+    val widestLabel = labelTexts.maxOfOrNull { it.size.width } ?: 0
+
+    /**
+     * Ganztägige Einträge (Ebene 0): je Bahn ein Strich auf der Linie, um Mitternacht oben (ganze
+     * Stellen) unterbrochen, so weit das breiteste Kürzel und ALL_DAY_LABEL_PAD reichen.
+     */
+    fun drawDays() {
+        val width = if (allDay == SpiralAllDay.LINE) ALL_DAY_LINE else layout.width * ALL_DAY_ARC_SHARE
+        val step = width + if (allDay == SpiralAllDay.LINE) ALL_DAY_GAP else ALL_DAY_ARC_GAP
+        val alpha = if (allDay == SpiralAllDay.LINE) 0.9f else 0.6f
+        layout.days.forEach { day ->
+            val shift = day.shift(step)
+            fun gap(at: Double) = (widestLabel / 2.0 / unit + ALL_DAY_LABEL_PAD) / (ClockGeometry.TAU * (spec.radius(at) + shift))
+            var a = day.u0
+            while (a < day.u1) {
+                val k = floor(a + 0.5)
+                val from = max(a, k + gap(k))
+                val to = min(day.u1, k + 1 - gap(k + 1))
+                if (to > from) {
+                    drawPath(
+                        line(from, to, shift),
+                        palette.mark(day.entry.mark).copy(alpha = alpha),
+                        style = Stroke(u(width), cap = StrokeCap.Round, join = StrokeJoin.Round),
+                    )
+                }
+                a = k + 1
+            }
+        }
     }
 
     /** Bögen, dann Haltestellen und Punkte; chosen: voll deckend, 2 breiter, Punkt mit Ring. */
@@ -222,6 +287,7 @@ fun DrawScope.drawSpiral(
         // Beginn bis jetzt; der gewählte Eintrag kommt erst danach, damit er voll zu sehen ist.
         val half = u(ClockGeometry.HALF)
         drawContext.canvas.saveLayer(Rect(-half, -half, half, half), Paint())
+        drawDays()
         drawItems(layout.items.filter { it.entry != selected }, chosen = false)
         val pastTo = min(spec.turnOf(now), spec.turns.toDouble())
         if (dimPast && pastTo > 0) {
@@ -236,15 +302,8 @@ fun DrawScope.drawSpiral(
         drawContext.canvas.restore()
         drawItems(layout.items.filter { it.entry == selected }, chosen = true)
 
-        // Kürzel der Tage oben zwischen den Windungen, heute hell.
-        // Höchstens LABEL_SHARE des Abstands der Windungen, auch mit größerer Schrift (fontScale).
-        val labelSize = min(LABEL_SIZE, spec.pitch * LABEL_SHARE / fontScale) * ANTONIO_CAP_HEIGHT / LABEL_CAP_HEIGHT
-        layout.labels.forEach { label ->
-            val text = measure(
-                label.text,
-                (if (label.today) style(labelSize, palette.text, FontWeight.Bold) else style(labelSize, palette.frame, FontWeight.Medium, alpha = LABEL_OPACITY))
-                    .copy(fontFamily = LABEL_FONT),
-            )
+        // Kürzel der Tage oben zwischen den Windungen, heute hell (gemessen oben bei labelTexts).
+        layout.labels.zip(labelTexts).forEach { (label, text) ->
             // Die Mitte der Großbuchstaben und Ziffern auf die Mitte zwischen den Windungen (der Kasten
             // der Zeile läge tiefer: über den Versalien ist mehr Raum als darunter).
             val capCentre = text.firstBaseline - (LABEL_CAP_HEIGHT / 2 * labelSize * unit * fontScale).toFloat()

@@ -106,6 +106,7 @@ import org.lcarsng.clock.face.ClockTexts
 import org.lcarsng.clock.face.ClockView
 import org.lcarsng.clock.face.Entry
 import org.lcarsng.clock.face.LogoTone
+import org.lcarsng.clock.face.SpiralAllDay
 import org.lcarsng.clock.face.SpiralFace
 import org.lcarsng.clock.face.SpiralZoom
 import java.time.LocalDateTime
@@ -452,6 +453,8 @@ fun PhoneClockScreen(
             // Tippen auf einen Eintrag wählt ihn (nochmals: abwählen), daneben hebt es die Wahl auf.
             onTap = { hit -> selected = if (hit == selected) null else hit },
             onLongPress = ::reset,
+            // Ganztägiges als Bögen: auf dem Handy ist Platz (Wahl des Users 05.12.2026).
+            allDay = SpiralAllDay.ARC,
             modifier = Modifier.size(size),
         ) else ClockFace(
             entries = entries,
