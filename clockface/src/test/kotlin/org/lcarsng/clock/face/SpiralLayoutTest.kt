@@ -23,6 +23,7 @@ class SpiralLayoutTest {
     private val eps = 1e-9
     private val week = SpiralZoom.WEEK.spec(now, inner)
     private val three = SpiralZoom.THREE_DAYS.spec(now, inner)
+    private val day = SpiralZoom.DAY.spec(now, inner)
 
     private fun layout(vararg entries: Entry, spec: SpiralSpec = week) =
         Spiral.layout(entries.toList(), now, spec, Locale.ENGLISH)
@@ -38,8 +39,61 @@ class SpiralLayoutTest {
         assertTrue(three.legs)
         assertEquals(16.0, week.pitch, eps)
         assertEquals(48.0, three.pitch, eps)
+        // Tag: heute in 4 Windungen zu 6 h, Mitternacht bis Mitternacht.
+        assertEquals(t("2026-11-30T00:00"), day.start)
+        assertEquals(4, day.turns)
+        assertEquals(21_600L, day.turn)
+        assertEquals(t("2026-12-01T00:00"), day.end)
+        assertTrue(day.legs)
+        assertEquals(36.0, day.pitch, eps)
+        // Tippen im Kreis, die Krone mit Anschlag an beiden Enden.
         assertEquals(SpiralZoom.THREE_DAYS, SpiralZoom.WEEK.next())
-        assertEquals(SpiralZoom.WEEK, SpiralZoom.THREE_DAYS.next())
+        assertEquals(SpiralZoom.DAY, SpiralZoom.THREE_DAYS.next())
+        assertEquals(SpiralZoom.WEEK, SpiralZoom.DAY.next())
+        assertEquals(SpiralZoom.THREE_DAYS, SpiralZoom.WEEK.zoomIn())
+        assertEquals(SpiralZoom.DAY, SpiralZoom.THREE_DAYS.zoomIn())
+        assertEquals(SpiralZoom.DAY, SpiralZoom.DAY.zoomIn())
+        assertEquals(SpiralZoom.THREE_DAYS, SpiralZoom.DAY.zoomOut())
+        assertEquals(SpiralZoom.WEEK, SpiralZoom.THREE_DAYS.zoomOut())
+        assertEquals(SpiralZoom.WEEK, SpiralZoom.WEEK.zoomOut())
+    }
+
+    @Test
+    fun tagInSechsStunden() {
+        // 13:20 liegt in der dritten Windung (12–18) bei einem Drittel des Umlaufs; 6 Uhr ist wieder oben.
+        assertEquals(2.0 + 80.0 / 360, day.turnOf(now), eps)
+        val (x6, y6) = day.point(day.turnOf(t("2026-11-30T06:00")))
+        assertEquals(0.0, x6, 1e-6)
+        assertEquals(-(inner + 36.0), y6, 1e-6)
+        val (x9, y9) = day.point(day.turnOf(t("2026-11-30T09:00")))
+        assertEquals(0.0, x9, 1e-6)
+        assertEquals(inner + 54.0, y9, 1e-6)
+        // Gestern und morgen liegen außerhalb, Punkte ab 1/150 von 6 h (2,4 Minuten).
+        val l = layout(
+            Entry(t("2026-11-29T20:00"), t("2026-11-29T22:00"), mark = "a"),
+            Entry(t("2026-11-30T15:00"), t("2026-11-30T15:02"), mark = "b"),
+            Entry(t("2026-11-30T15:10"), t("2026-11-30T15:13"), mark = "c"),
+            spec = day,
+        )
+        assertEquals(listOf("c" to false, "b" to true), l.items.map { it.entry.mark to (it.dot && !it.span) })
+    }
+
+    @Test
+    fun tagRandUndKuerzel() {
+        // Rand: ein Strich je halbe Stunde, Ziffern je Stunde für die Windung von jetzt (12–18).
+        val l = Spiral.layout(emptyList(), now, day, Locale.ENGLISH)
+        assertEquals(12, l.ticks.size)
+        assertEquals(listOf("12", "13", "14", "15", "16", "17"), l.ticks.mapNotNull { it.numeral })
+        assertEquals((0 until 6).map { it / 6.0 }, l.ticks.filter { it.major }.map { it.f })
+        assertEquals(listOf("00–06", "06–12", "12–18", "18–24"), l.labels.map { it.text })
+        assertEquals(listOf(false, false, true, false), l.labels.map { it.today })
+        // Um Mitternacht oben 24 wie im Ring; an einem anderen Tag (verschoben) gilt die innerste Windung.
+        val night = Spiral.layout(emptyList(), t("2026-11-30T03:00"), SpiralZoom.DAY.spec(t("2026-11-30T03:00"), inner), Locale.ENGLISH)
+        assertEquals(listOf("24", "1", "2", "3", "4", "5"), night.ticks.mapNotNull { it.numeral })
+        val other = Spiral.layout(emptyList(), now, SpiralZoom.DAY.spec(now, inner, shift = 1), Locale.ENGLISH)
+        assertNull(other.now)
+        assertEquals("24", other.ticks.first().numeral)
+        assertTrue(other.labels.none { it.today })
     }
 
     @Test

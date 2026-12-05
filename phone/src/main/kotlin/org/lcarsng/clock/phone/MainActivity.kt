@@ -136,13 +136,13 @@ private val SPACE = Color(0xFF001B33)
  * Querformat: die Uhr links, Leiste und Liste rechts.
  *
  * Seit 04.12.2026 der vierte Reiter SPIRAL: statt des Rings die Spirale der Woche (SpiralFace, wie
- * die zweite Seite der Uhr). Ein Tippen auf die Uhrzeit in der Mitte wechselt zwischen der Woche
- * und drei Tagen, Minus und Plus schieben die Spirale einen Tag zurück oder vor, ↺ zurück um heute
+ * die zweite Seite der Uhr). Ein Tippen auf die Uhrzeit in der Mitte wechselt im Kreis zwischen der
+ * Woche, drei Tagen und dem Tag in 6-h-Windungen, Minus und Plus schieben die Spirale einen Tag zurück oder vor, ↺ zurück um heute
  * (seit 05.12.2026); Tippen auf einen Eintrag wählt ihn, die Liste zeigt dann seinen Tag (sonst
  * heute, verschoben mit Minus und Plus).
  *
  * Für Bildschirmfotos per Intent: now (Wanduhrzeit, z. B. 2026-11-24T13:20, hält die Zeit
- * an), view (24, 12, 1), page (spiral: mit der Spirale beginnen), zoom (3: drei Tage statt der
+ * an), view (24, 12, 1), page (spiral: mit der Spirale beginnen), zoom (3: drei Tage, 1: der Tag in 6-h-Windungen statt der
  * Woche), scale (Schrift, Vorgabe FONT_SCALE), bg (space, black statt der
  * Kartenfläche), logo (marktext: mit Marke wie bis 29.11.2026); nur im Debug-Build demo (Beispieltag DemoDay statt der Termine), select
  * (Titel eines Eintrags, der gewählt erscheint) und screen = settings (Einstellungen, mit demo die
@@ -187,7 +187,11 @@ class MainActivity : ComponentActivity() {
             else -> ClockView.HALF
         }
         val startSpiral = extras?.getString("page") == "spiral"
-        val startZoom = if (extras?.getInt("zoom", 9) == 3) SpiralZoom.THREE_DAYS else SpiralZoom.WEEK
+        val startZoom = when (extras?.getInt("zoom", 9)) {
+            3 -> SpiralZoom.THREE_DAYS
+            1 -> SpiralZoom.DAY
+            else -> SpiralZoom.WEEK
+        }
         val scale = extras?.getFloat("scale", FONT_SCALE) ?: FONT_SCALE
         val background = when (extras?.getString("bg")) {
             "space" -> SPACE
@@ -462,7 +466,7 @@ fun PhoneClockScreen(
             selected = selected,
             // Tippen auf einen Eintrag wählt ihn (nochmals: abwählen), daneben hebt es die Wahl auf.
             onTap = { hit -> selected = if (hit == selected) null else hit },
-            // Tippen auf die Uhrzeit in der Mitte wechselt Woche und drei Tage (User 05.12.2026).
+            // Tippen auf die Uhrzeit in der Mitte wechselt Woche, drei Tage und Tag (User 05.12.2026).
             onCentreTap = ::zoomSpiral,
             onLongPress = ::reset,
             // Ganztägiges als Bögen: auf dem Handy ist Platz (Wahl des Users 05.12.2026).
@@ -628,8 +632,7 @@ private fun Toolbar(
 ) {
     val texts = ClockTexts.of()
     val (previous, next) = when {
-        spiral -> texts.spiralWeek to texts.spiralDays
-        current == ClockView.DAY -> texts.previousDay to texts.nextDay
+        spiral || current == ClockView.DAY -> texts.previousDay to texts.nextDay
         current == ClockView.HALF -> texts.previousHalf to texts.nextHalf
         else -> texts.previousHour to texts.nextHour
     }

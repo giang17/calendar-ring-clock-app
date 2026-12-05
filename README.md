@@ -69,7 +69,7 @@ Your app or language is not listed? [Open a New trip source issue](https://githu
   appointments and the next step of a trip in the centre, in the colours of your watch's colour theme.
   Swipe left for the **spiral**: one turn per day from yesterday to a week ahead, so you see the rhythm
   of your shifts at a glance; all-day events such as holidays run as thin lines beneath their day;
-  tap or turn the crown to zoom in on three days.
+  tap or turn the crown to zoom in on three days, then on today in four turns of six hours.
 - **Watch face** (Watch Face Format) with the rings of your day and the next step of a trip, on black;
   pick the colour of the frame in the watch face editor.
 - **Complications** for any watch face: next appointment, time left of your shift, next step of a trip.
@@ -79,8 +79,8 @@ Your app or language is not listed? [Open a New trip source issue](https://githu
   have to get off (on Wear OS 6 an ordinary ongoing notification). Without a paired watch, the phone app
   shows it instead.
 - **Phone app:** the same clock and the list of your day (tap the clock to switch 24 h, 12 h, 1 h; swipe
-  to look ahead; SPIRAL shows the week as a spiral: tap the time in the centre to zoom between the week and three
-  days, − and + move it a day back or ahead), in
+  to look ahead; SPIRAL shows the week as a spiral: tap the time in the centre to zoom between the week, three
+  days and a single day in four turns of six hours, − and + move it a day back or ahead), in
   the colours of your wallpaper; in landscape, the settings open next to the clock. It
   reads the phone's calendars and sends them to your watch.
 - **Phone widget** for the home screen: the clock alone when small, with the next appointments when

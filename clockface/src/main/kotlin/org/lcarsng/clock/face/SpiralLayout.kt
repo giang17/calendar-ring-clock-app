@@ -65,11 +65,14 @@ data class SpiralSpec(
 /**
  * Zoomstufen der Spirale (Wahl des Users 03.12.2026): WEEK = Variante A, gestern bis in sieben
  * Tagen (9 Windungen, das Datenfenster der Uhr), Fahrten als ein Bogen; THREE_DAYS = Variante D,
- * gestern, heute, morgen, Fahrten in Etappen. Beide 24 h je Umlauf, Mitternacht oben.
+ * gestern, heute, morgen, Fahrten in Etappen. Beide 24 h je Umlauf, Mitternacht oben. DAY =
+ * Variante H (User 05.12.2026): heute in 4 Windungen zu 6 h (0–6, 6–12, 12–18, 18–24 Uhr), Fahrten
+ * in Etappen; eine Stunde ist so viermal so lang wie in THREE_DAYS. turn: Sekunden je Umlauf.
  */
-enum class SpiralZoom(val days: Int, val before: Int, val legs: Boolean) {
+enum class SpiralZoom(val days: Int, val before: Int, val legs: Boolean, val turn: Long = 86_400) {
     WEEK(9, 1, false),
-    THREE_DAYS(3, 1, true);
+    THREE_DAYS(3, 1, true),
+    DAY(1, 0, true, 6 * 3_600);
 
     /**
      * Die Spirale um jetzt: die erste Windung beginnt before Tage vor heute um Mitternacht, mit
@@ -77,13 +80,20 @@ enum class SpiralZoom(val days: Int, val before: Int, val legs: Boolean) {
      */
     fun spec(now: Long, inner: Double, shift: Int = 0): SpiralSpec = SpiralSpec(
         start = now - ClockGeometry.mod(now, 86_400L) + (shift - before) * 86_400L,
-        turns = days,
+        turns = (days * 86_400L / turn).toInt(),
         inner = inner,
+        turn = turn,
         legs = legs,
     )
 
-    /** Die andere Stufe (Krone: A ↔ D). */
+    /** Die nächste Stufe im Kreis (Tippen): Woche → drei Tage → Tag → Woche. */
     fun next(): SpiralZoom = entries[(ordinal + 1) % entries.size]
+
+    /** Eine Stufe hinein (Krone), am Tag bleibt es. */
+    fun zoomIn(): SpiralZoom = entries[min(ordinal + 1, entries.size - 1)]
+
+    /** Eine Stufe heraus (Krone), an der Woche bleibt es. */
+    fun zoomOut(): SpiralZoom = entries[max(ordinal - 1, 0)]
 }
 
 /** Ein Stück eines Bogens auf der Linie, von u0 bis u1 in Umläufen; dotted = Fußweg. */
@@ -190,18 +200,11 @@ object Spiral {
         }
         items.sortWith(compareByDescending<SpiralItem> { it.to - it.from }.thenBy { it.from })
 
-        // Striche und Ziffern am Rand wie der Ring in 24 h: 24 Striche, Ziffern 24, 6, 12, 18.
-        val count = 24
-        val offset = ClockGeometry.mod(start, 86_400L)
-        val ticks = (0 until count).map { i ->
-            val major = i % (count / 4) == 0
-            val numeral = if (!major) null else ((offset + if (i == 0) spec.turn else i * spec.turn / count) / 3_600).toString()
-            Tick(i.toDouble() / count, major, numeral)
-        }
+        val ticks = if (spec.turn < 86_400) hourTicks(spec, now) else dayTicks(spec)
 
         val labels = (0 until spec.turns).map { k ->
             val t = start + k * spec.turn
-            SpiralLabel(Clock.day(t, locale), k.toDouble(), spec.radius(k + 0.5), now in t until t + spec.turn)
+            SpiralLabel(label(t, spec.turn, locale), k.toDouble(), spec.radius(k + 0.5), now in t until t + spec.turn)
         }
 
         return SpiralLayout(
@@ -214,6 +217,43 @@ object Spiral {
             dot = min(ClockGeometry.DOT, spec.pitch * DOT_SHARE),
             days = days(entries, spec),
         )
+    }
+
+    /** Striche und Ziffern am Rand wie der Ring in 24 h: 24 Striche, Ziffern 24, 6, 12, 18. */
+    private fun dayTicks(spec: SpiralSpec): List<Tick> {
+        val count = 24
+        val offset = ClockGeometry.mod(spec.start, 86_400L)
+        return (0 until count).map { i ->
+            val major = i % (count / 4) == 0
+            val numeral = if (!major) null else ((offset + if (i == 0) spec.turn else i * spec.turn / count) / 3_600).toString()
+            Tick(i.toDouble() / count, major, numeral)
+        }
+    }
+
+    /**
+     * Rand der Stufe DAY (weniger als 24 h je Umlauf): ein Strich je halbe Stunde, lang und mit
+     * Ziffer zu jeder Stunde. Die Ziffern gelten für die Windung von jetzt (sonst die innerste),
+     * oben deren Beginn (0 Uhr als 24 wie im Ring).
+     */
+    private fun hourTicks(spec: SpiralSpec, now: Long): List<Tick> {
+        val count = (spec.turn / 1_800).toInt()
+        val k = if (now in spec.start until spec.end) floor(spec.turnOf(now)).toLong() else 0L
+        val first = ClockGeometry.mod(spec.start + k * spec.turn, 86_400L) / 3_600
+        return (0 until count).map { i ->
+            val major = i % 2 == 0
+            val hour = (first + i / 2) % 24
+            Tick(i.toDouble() / count, major, if (major) (if (hour == 0L) 24 else hour).toString() else null)
+        }
+    }
+
+    /**
+     * Kürzel einer Windung ab t: der Tag („MO 30“) bei 24 h je Umlauf, sonst die Stunden der Windung
+     * („06–12“).
+     */
+    private fun label(t: Long, turn: Long, locale: Locale): String {
+        if (turn >= 86_400) return Clock.day(t, locale)
+        val from = ClockGeometry.mod(t, 86_400L) / 3_600
+        return "%02d–%02d".format(from, from + turn / 3_600)
     }
 
     /** Die ganztägigen Einträge in der Spirale mit Bahnen (SpiralDay), nach Beginn. */

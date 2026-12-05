@@ -91,13 +91,14 @@ private const val SPIRAL_PAGE = 1
  * Krone blättert um die Länge der Ansicht vor und zurück (wie Plus und Minus), lange
  * drücken holt neu und kehrt zu jetzt zurück. Wischen nach links führt zur Spirale der Woche
  * (SpiralFace, seit 03.12.2026), Wischen nach rechts zurück zum Ring und vom Ring aus der App. In
- * der Spirale wechseln die Krone und ein Tippen irgendwo zwischen der Woche und drei Tagen (User
- * 04.12.2026; Termine sind auf der Uhr nicht wählbar), lange drücken holt neu. Im Ruhemodus (Ambient) immer der Ring in 24 h, ohne Dimmen und mit gedämpften
+ * der Spirale zoomt die Krone eine Stufe hinein oder heraus (Woche, drei Tage, der Tag in
+ * 6-h-Windungen), ein Tippen irgendwo wechselt im Kreis (User 04. und 05.12.2026; Termine sind auf der
+ * Uhr nicht wählbar), lange drücken holt neu. Im Ruhemodus (Ambient) immer der Ring in 24 h, ohne Dimmen und mit gedämpften
  * Farben, neu gezeichnet zu jeder Minute; danach wieder die Seite, die offen war.
  *
  * Für Bildschirmfotos lassen sich per Intent setzen: now (Wanduhrzeit, z. B.
  * 2026-11-24T13:20, hält die Zeit an), view (24, 12, 1), page (spiral: mit der Spirale
- * beginnen), zoom (3: drei Tage statt der Woche), scale, numerals (false),
+ * beginnen), zoom (3: drei Tage, 1: der Tag in 6-h-Windungen statt der Woche), scale, numerals (false),
  * bg (space, black statt des Grunds aus dem Farbthema), dim (false); im Debug-Build colors
  * (fixed, phone, black: andere Farben zum Vergleich, WatchColors), demo (Beispieltag
  * DemoDay aus shared, zusätzlich zu den Terminen vom Handy), showcase (ShowcaseDay für README und
@@ -178,7 +179,11 @@ class MainActivity : ComponentActivity() {
             else -> ClockView.HALF
         }
         val startPage = if (extras?.getString("page") == "spiral") SPIRAL_PAGE else RING_PAGE
-        val startZoom = if (extras?.getInt("zoom", 9) == 3) SpiralZoom.THREE_DAYS else SpiralZoom.WEEK
+        val startZoom = when (extras?.getInt("zoom", 9)) {
+            3 -> SpiralZoom.THREE_DAYS
+            1 -> SpiralZoom.DAY
+            else -> SpiralZoom.WEEK
+        }
         // Farben aus dem Farbthema der Uhr (User 03.12.2026, Variante C); nur Debug colors = fixed,
         // phone, black zum Vergleich (WatchColors.of).
         val tones = WatchColors.of(this, if (BuildConfig.DEBUG) extras?.getString("colors") else null)
@@ -326,7 +331,8 @@ fun ClockScreen(
         view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
     }
 
-    // Spirale: die Krone zoomt hinein (drei Tage) und heraus (Woche), Tippen wechselt; ein Tick je Wechsel.
+    // Spirale: die Krone zoomt eine Stufe hinein (Woche → drei Tage → Tag) oder heraus, Tippen
+    // wechselt im Kreis; ein Tick je Wechsel.
     fun zoomTo(next: SpiralZoom) {
         if (zoom == next) return
         zoom = next
@@ -435,8 +441,8 @@ fun ClockScreen(
                     flingBehavior = PagerScaffoldDefaults.snapWithSpringFlingBehavior(pager),
                 ) { page ->
                     if (page == SPIRAL_PAGE) {
-                        // Die Krone zoomt hinein (drei Tage) und heraus (Woche), Tippen wechselt.
-                        Box(Modifier.fillMaxSize().crown { zoomTo(if (it > 0) SpiralZoom.THREE_DAYS else SpiralZoom.WEEK) }) {
+                        // Die Krone zoomt eine Stufe hinein oder heraus, Tippen wechselt im Kreis.
+                        Box(Modifier.fillMaxSize().crown { zoomTo(if (it > 0) zoom.zoomIn() else zoom.zoomOut()) }) {
                             SpiralFace(
                                 entries = entries,
                                 now = now,
