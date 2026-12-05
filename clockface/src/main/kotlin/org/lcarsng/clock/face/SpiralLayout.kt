@@ -279,11 +279,12 @@ object Spiral {
     }
 
     /**
-     * Text im Kasten der Mitte: die Uhrzeit; in der Stufe DAY, um shift Tage verschoben, stattdessen
-     * der gezeigte Tag („SUN 29“), denn die Kürzel nennen dort nur Stunden (Variante B, User 05.12.2026).
+     * Text im Kasten der Mitte: die Uhrzeit; um shift Tage verschoben stattdessen der Tag, um den die
+     * Spirale steht („SUN 29“, heute + shift): in der Stufe DAY seit Variante B, in Woche und drei Tagen
+     * ebenso (User 05.12.2026).
      */
-    fun centreText(now: Long, zoom: SpiralZoom, shift: Int, locale: Locale): String =
-        if (zoom.turn < 86_400 && shift != 0) Clock.day(now - ClockGeometry.mod(now, 86_400L) + shift * 86_400L, locale)
+    fun centreText(now: Long, shift: Int, locale: Locale): String =
+        if (shift != 0) Clock.day(now - ClockGeometry.mod(now, 86_400L) + shift * 86_400L, locale)
         else Clock.hhmm(now)
 
     /**

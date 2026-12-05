@@ -86,8 +86,8 @@ private const val PAST_LEAD = 1.0 / 48
 /**
  * Die Spirale als Bild (Plan der Ansicht vom 03.12.2026, Vorbild /calendar/spiral der Site): die
  * Tage als Windungen von innen (gestern) nach außen, je 24 h mit Mitternacht oben, die Einträge als
- * Bögen und Punkte auf der Linie, jetzt als rote Speiche mit Ring, in der Mitte die Uhrzeit (in der
- * Stufe DAY verschoben der gezeigte Tag, Spiral.centreText), oben an
+ * Bögen und Punkte auf der Linie, jetzt als rote Speiche mit Ring, in der Mitte die Uhrzeit (verschoben
+ * der Tag, um den sie steht, Spiral.centreText), oben an
  * jeder Windung das Kürzel ihres Tags (in der Schrift des Systems, LABEL_FONT). Rand, Farben und
  * Schrift sonst wie ClockFace. Keine eigene Bedienung: Wischen und Krone gehören dem Nutzer (die App
  * wechselt zoom); mit onTap meldet die Spirale den getippten Eintrag (null: daneben; Spiral.hit,
@@ -205,7 +205,7 @@ fun DrawScope.drawSpiral(
     // Mitte zuerst: der Kasten der Uhrzeit bestimmt, wo die innerste Windung beginnt. Sein Platz
     // aus festen Ziffern („00:00“), damit die Spirale nicht mit jeder Minute ihre Weite ändert.
     val timeStyle = style(22.0, palette.frame)
-    val time = measure(Spiral.centreText(now, zoom, shift, locale), timeStyle)
+    val time = measure(Spiral.centreText(now, shift, locale), timeStyle)
     val room = measure("00:00", timeStyle)
     val halfWidth = maxOf(room.size.width, time.size.width) / 2.0 / unit + FRAME_PAD_X
     val halfHeight = room.size.height / 2.0 / unit + FRAME_PAD_Y
