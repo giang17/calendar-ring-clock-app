@@ -455,6 +455,20 @@ fun PhoneClockScreen(
         scrolledFor = dayStart
     }
 
+    // Waagrecht wischen wie − und +: nach links das nächste Fenster (in der Spirale der nächste Tag),
+    // nach rechts das vorige, ein Schritt je Wisch (User 30.11. und 05.12.2026). Das Wischen hebt das
+    // Tippen auf.
+    val swipe = Modifier.pointerInput(Unit) {
+        val min = SWIPE_MIN.toPx()
+        var dx = 0f
+        detectHorizontalDragGestures(
+            onDragStart = { dx = 0f },
+            onDragEnd = { if (dx <= -min) step(1) else if (dx >= min) step(-1) },
+        ) { change, amount ->
+            change.consume()
+            dx += amount
+        }
+    }
     val clock: @Composable (Dp) -> Unit = { size ->
         if (spiral) SpiralFace(
             entries = entries,
@@ -471,7 +485,7 @@ fun PhoneClockScreen(
             onLongPress = ::reset,
             // Ganztägiges als Bögen: auf dem Handy ist Platz (Wahl des Users 05.12.2026).
             allDay = SpiralAllDay.ARC,
-            modifier = Modifier.size(size),
+            modifier = Modifier.size(size).then(swipe),
         ) else ClockFace(
             entries = entries,
             now = now,
@@ -493,19 +507,7 @@ fun PhoneClockScreen(
                 }
             },
             onLongPress = ::reset,
-            // Waagrecht wischen wie − und +: nach links das nächste Fenster, nach rechts das
-            // vorige, ein Schritt je Wisch (User 30.11.2026). Das Wischen hebt das Tippen auf.
-            modifier = Modifier.size(size).pointerInput(Unit) {
-                val min = SWIPE_MIN.toPx()
-                var dx = 0f
-                detectHorizontalDragGestures(
-                    onDragStart = { dx = 0f },
-                    onDragEnd = { if (dx <= -min) step(1) else if (dx >= min) step(-1) },
-                ) { change, amount ->
-                    change.consume()
-                    dx += amount
-                }
-            },
+            modifier = Modifier.size(size).then(swipe),
         )
     }
     val tools: @Composable () -> Unit = {
