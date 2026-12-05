@@ -279,6 +279,14 @@ object Spiral {
     }
 
     /**
+     * Text im Kasten der Mitte: die Uhrzeit; in der Stufe DAY, um shift Tage verschoben, stattdessen
+     * der gezeigte Tag („SUN 29“), denn die Kürzel nennen dort nur Stunden (Variante B, User 05.12.2026).
+     */
+    fun centreText(now: Long, zoom: SpiralZoom, shift: Int, locale: Locale): String =
+        if (zoom.turn < 86_400 && shift != 0) Clock.day(now - ClockGeometry.mod(now, 86_400L) + shift * 86_400L, locale)
+        else Clock.hhmm(now)
+
+    /**
      * Liegt die Stelle (x, y) der Zeichnung (Einheiten, Mitte = 0) in der Mitte, innerhalb der
      * innersten Windung (dort steht der Kasten der Uhrzeit)?
      */

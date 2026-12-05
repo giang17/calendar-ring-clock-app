@@ -73,6 +73,16 @@ class SpiralLayoutTest {
     }
 
     @Test
+    fun mitteNenntDenVerschobenenTag() {
+        // Nur in der Stufe Tag und nur verschoben: der Tag statt der Uhrzeit.
+        assertEquals("13:20", Spiral.centreText(now, SpiralZoom.DAY, 0, Locale.ENGLISH))
+        assertEquals("SUN 29", Spiral.centreText(now, SpiralZoom.DAY, -1, Locale.ENGLISH))
+        assertEquals("MI 2", Spiral.centreText(now, SpiralZoom.DAY, 2, Locale.GERMAN))
+        assertEquals("13:20", Spiral.centreText(now, SpiralZoom.WEEK, -1, Locale.ENGLISH))
+        assertEquals("13:20", Spiral.centreText(now, SpiralZoom.THREE_DAYS, 1, Locale.ENGLISH))
+    }
+
+    @Test
     fun tagRandUndKuerzel() {
         // Rand: ein Strich je halbe Stunde, Ziffern je Stunde für die Windung von jetzt (12–18).
         val l = Spiral.layout(emptyList(), now, day, Locale.ENGLISH)
