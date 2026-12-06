@@ -226,6 +226,22 @@ class ClockLayoutTest {
     }
 
     @Test
+    fun ganztaegigesInDerMitte() {
+        val day = t("2026-12-06T00:00")
+        val b = Entry(day, day + 86_400, allDay = true, mark = "link", title = "Bank holiday")
+        val a = Entry(day, day + 86_400, allDay = true, mark = "status", title = "Birthday")
+        val gestern = Entry(day - 86_400, day, allDay = true, title = "Gestern")
+        val termin = Entry(t("2026-12-06T09:00"), t("2026-12-06T11:00"), title = "Termin")
+        val entries = listOf(b, gestern, termin, a)
+        val now = t("2026-12-06T10:00")
+        val heute = Clock.centre(entries, now, ClockView.DAY, null, Locale.ENGLISH)
+        assertEquals("gleicher Beginn: nach Titel, ohne Termine mit Uhrzeit und Vergangenes", listOf(b, a), heute.allDay)
+        assertNull(heute.step)
+        val morgen = Clock.centre(entries, now, ClockView.DAY, t("2026-12-07T00:00"), Locale.ENGLISH)
+        assertEquals("nur am laufenden Tag", emptyList<Entry>(), morgen.allDay)
+    }
+
+    @Test
     fun blaettern() {
         val now = t("2026-11-26T15:20")
         val morgen = ClockGeometry.stepWindow(null, 1, now, ClockView.DAY)

@@ -143,13 +143,18 @@ data class Item(
     val stops: List<Double> = emptyList(),
 )
 
-/** Die Texte der Mitte; ihr Platz bestimmt, wie weit die Bahnen nach innen dürfen. */
+/**
+ * Die Texte der Mitte; ihr Platz bestimmt, wie weit die Bahnen nach innen dürfen. allDay: die
+ * ganztägigen Einträge, die jetzt gelten (nur am laufenden Tag); gezeigt, solange kein Schritt
+ * einer Fahrt dort steht.
+ */
 data class Centre(
     val day: String,
     val time: String,
     val step: Step?,
     val stepMark: String,
     val today: Boolean,
+    val allDay: List<Entry> = emptyList(),
 )
 
 /** Alles, was ClockFace zeichnet. */
@@ -174,7 +179,8 @@ object Clock {
     /**
      * Die Texte der Mitte: Wochentag und Tag („DO 26“), die Uhrzeit („19:40“); an einem
      * anderen Fenster statt der Uhrzeit Monat und Jahr bzw. die Stunden des Fensters;
-     * dazu der nächste Schritt des ersten Eintrags, der läuft oder in lead Sekunden beginnt.
+     * dazu der nächste Schritt des ersten Eintrags, der läuft oder in lead Sekunden beginnt, und
+     * am laufenden Tag die ganztägigen Einträge, die jetzt gelten (nach Beginn, dann Titel).
      */
     fun centre(
         entries: List<Entry>,
@@ -200,7 +206,10 @@ object Clock {
                 .minByOrNull { it.start }
         }
         val step = stepping?.steps?.sortedBy { it.at }?.firstOrNull { it.at >= now }
-        return Centre(day, time, step, if (step != null) stepping!!.mark else "", today)
+        val allDay = if (!today) emptyList() else entries
+            .filter { it.allDay && it.start <= now && now < it.end }
+            .sortedWith(compareBy<Entry> { it.start }.thenBy { it.title })
+        return Centre(day, time, step, if (step != null) stepping!!.mark else "", today, allDay)
     }
 
     /**

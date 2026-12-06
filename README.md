@@ -66,12 +66,14 @@ Your app or language is not listed? [Open a New trip source issue](https://githu
 ## Features
 
 - **Watch app:** the ring of your day (tap to switch 24 h, 12 h, 1 h), turn the crown to look ahead,
-  appointments and the next step of a trip in the centre, in the colours of your watch's colour theme.
+  appointments and the next step of a trip in the centre, otherwise today's all-day events, in the
+  colours of your watch's colour theme.
   Swipe left for the **spiral**: one turn per day from yesterday to a week ahead, so you see the rhythm
   of your shifts at a glance; all-day events such as holidays run as thin lines beneath their day;
   tap to zoom in on three days, then on a single day in four turns of six hours; turn the crown to move it
   a day back or ahead.
-- **Watch face** (Watch Face Format) with the rings of your day and the next step of a trip, on black;
+- **Watch face** (Watch Face Format) with the rings of your day and the next step of a trip (otherwise
+  today's all-day events), on black;
   pick the colour of the frame in the watch face editor.
 - **Complications** for any watch face: next appointment, time left of your shift, next step of a trip.
 - **Widget "Coming up"**: what is running now, then the next appointments, in the colours of your watch's

@@ -23,13 +23,17 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -74,6 +78,9 @@ val CardBackground = Color(0xFF07253F)
 internal const val FRAME_RADIUS = 8.0
 internal const val FRAME_PAD_X = 12.0
 internal const val FRAME_PAD_Y = 3.0
+
+/** Punkt vor dem Titel eines ganztägigen Eintrags in der Mitte (in App und Zifferblatt). */
+const val ALL_DAY_DOT = "● "
 
 /**
  * Mitte des Datums (mit Rahmen) rechts auf der waagrechten Achse: auf halbem Weg vom
@@ -261,8 +268,26 @@ fun DrawScope.drawClock(
     fun fb(t: TextLayoutResult): Double = t.firstBaseline.toDouble() / unit
     val time = measure(centre.time, style(22.0, palette.frame))
     val day = measure(centre.day, style(18.0, palette.text))
-    val step = centre.step?.let { measure(it.text, style(16.0, stepColor)) }
-    val sub = centre.step?.takeIf { it.sub.isNotEmpty() }?.let { measure(it.sub, style(13.0, palette.text, alpha = 0.75f)) }
+    // Ohne Schritt stehen dort die ganztägigen Einträge von jetzt (User 06.12.2026, Variante C der
+    // Matrix docs/theme/2026-12-06_mitte-ganztaegig-varianten.png): je Zeile ein Punkt in der Farbe
+    // des Kalenders und der Titel, höchstens zwei Zeilen, weitere als „+n“ an der zweiten; eine
+    // Zeile höchstens R breit, länger mit „…“.
+    val days = if (centre.step == null) centre.allDay else emptyList()
+    fun dayLine(e: Entry, more: Int): TextLayoutResult = measurer.measure(
+        buildAnnotatedString {
+            withStyle(SpanStyle(color = palette.mark(e.mark))) { append(ALL_DAY_DOT) }
+            append(e.title)
+            if (more > 0) append("  +$more")
+        },
+        style(14.0, palette.text), overflow = TextOverflow.Ellipsis, maxLines = 1,
+        constraints = Constraints(maxWidth = u(ClockGeometry.R).toInt()),
+    )
+    val step = centre.step?.let { measure(it.text, style(16.0, stepColor)) } ?: days.firstOrNull()?.let { dayLine(it, 0) }
+    val sub = if (centre.step != null) {
+        centre.step.takeIf { it.sub.isNotEmpty() }?.let { measure(it.sub, style(13.0, palette.text, alpha = 0.75f)) }
+    } else {
+        days.getOrNull(1)?.let { dayLine(it, days.size - 2) }
+    }
     val noteText = note?.let { measure(it, style(13.0, palette.frame, alpha = 0.8f)) }
     val dayHalf = day.size.width / 2.0 / unit
     // Mit Marke steht die Uhrzeit unter dem Mittelpunkt, über dem Kasten des Schritts

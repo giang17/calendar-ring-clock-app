@@ -15,6 +15,7 @@ import androidx.wear.watchface.complications.datasource.TimelineEntry
 import org.lcarsng.clock.calendar.TripTexts
 import org.lcarsng.clock.data.ClockRepository
 import org.lcarsng.clock.data.Wall
+import org.lcarsng.clock.face.ALL_DAY_DOT
 import org.lcarsng.clock.face.Clock
 import org.lcarsng.clock.face.ClockGeometry
 import org.lcarsng.clock.face.ClockView
@@ -27,9 +28,12 @@ import java.util.Locale
 /**
  * Der nächste Schritt einer Fahrt für den Kasten unter der Uhrzeit des eigenen Zifferblatts
  * (Phase 5, #93): Text „BUS 607 · 17:25“, Titel „C3 → RAMERSDORF“ — dieselben Texte wie die Mitte
- * der App (Clock.centre). Damit der Kasten auf die Sekunde wechselt, ohne dass die Uhr zur
- * richtigen Zeit nachfragt, liefert die Datenquelle eine Zeitleiste: für jeden Abschnitt der
- * nächsten 24 Stunden den Schritt, der dann gilt; dazwischen nichts (der Kasten fehlt).
+ * der App (Clock.centre). Ohne Schritt die ganztägigen Einträge von jetzt wie in der App (User
+ * 06.12.2026): „● Titel“ je Zeile, weitere als „+n“ an der zweiten; die Farben gibt das
+ * Zifferblatt fest vor (erste Zeile wie ein Schritt, zweite weiß), der Punkt hat keine eigene.
+ * Damit der Kasten auf die Sekunde wechselt, ohne dass die Uhr zur richtigen Zeit nachfragt,
+ * liefert die Datenquelle eine Zeitleiste: für jeden Abschnitt der nächsten 24 Stunden, was dann
+ * gilt; ohne Schritt und Ganztägiges nichts (der Kasten fehlt).
  */
 object NextStep {
     /** So weit voraus rechnet die Zeitleiste (danach fragt das System ohnehin neu). */
@@ -40,6 +44,11 @@ object NextStep {
         val lead = ClockGeometry.STEP_LEAD
         val out = sortedSetOf(now)
         for (e in entries) {
+            if (e.allDay) {
+                out += e.start
+                out += e.end
+                continue
+            }
             if (e.steps.isEmpty()) continue
             out += e.start - lead
             out += e.end
@@ -50,9 +59,17 @@ object NextStep {
         return out.filter { it in now until now + HORIZON }
     }
 
-    /** Schritt zu einem Zeitpunkt wie in der App (Ansicht 24 h, laufender Tag). */
-    fun at(entries: List<Entry>, t: Long): Step? =
-        Clock.centre(entries, t, ClockView.DAY, null, Locale.getDefault()).step
+    /**
+     * Inhalt des Kastens zu einem Zeitpunkt wie in der App (Ansicht 24 h, laufender Tag): der
+     * Schritt, sonst die ganztägigen Einträge als Text und Nebenzeile.
+     */
+    fun at(entries: List<Entry>, t: Long): Step? {
+        val centre = Clock.centre(entries, t, ClockView.DAY, null, Locale.getDefault())
+        centre.step?.let { return it }
+        val days = centre.allDay.takeIf { it.isNotEmpty() } ?: return null
+        val second = days.getOrNull(1)?.let { ALL_DAY_DOT + it.title + if (days.size > 2) "  +${days.size - 2}" else "" }
+        return Step(t, ALL_DAY_DOT + days[0].title, second.orEmpty())
+    }
 
     fun data(service: SuspendingTimelineComplicationDataSourceService, step: Step): ComplicationData {
         val open = PendingIntent.getActivity(
@@ -92,7 +109,7 @@ class NextStepComplicationService : SuspendingTimelineComplicationDataSourceServ
         }
         // Die Einträge müssen den Typ des Vorgabewerts haben oder „keine Daten“ sein
         // (ComplicationDataTimeline.validate). Darum deckt die Zeitleiste die nächsten 24 Stunden
-        // lückenlos ab (ohne Schritt: keine Daten) und der Vorgabewert ist der erste Schritt — er
+        // lückenlos ab (ohne Inhalt: keine Daten) und der Vorgabewert ist der erste Schritt — er
         // erschiene erst, wenn 24 Stunden lang niemand neu fragt (UPDATE_PERIOD_SECONDS 900).
         // Ein eigenes Objekt: dasselbe wie in einem Eintrag verweist beim Verpacken auf sich selbst
         // (StackOverflowError in ComplicationData.toBundle, Emulator 27.11.2026).
