@@ -288,6 +288,10 @@ fun DrawScope.drawClock(
     } else {
         days.getOrNull(1)?.let { dayLine(it, days.size - 2) }
     }
+    // Ganztägiges linksbündig (User 06.12.2026): Punkte untereinander, der Block mittig; ein
+    // Schritt bleibt mittig. x ist die Mitte einer Zeile.
+    val block = if (days.isEmpty()) 0.0 else listOfNotNull(step, sub).maxOf { it.size.width } / unit.toDouble()
+    fun lineX(t: TextLayoutResult?): Double = if (days.isEmpty() || t == null) 0.0 else (t.size.width / unit.toDouble() - block) / 2
     val noteText = note?.let { measure(it, style(13.0, palette.frame, alpha = 0.8f)) }
     val dayHalf = day.size.width / 2.0 / unit
     // Mit Marke steht die Uhrzeit unter dem Mittelpunkt, über dem Kasten des Schritts
@@ -348,8 +352,8 @@ fun DrawScope.drawClock(
             else -> CentreText(time, 0.0, -34.0 * k, TIME)
         },
         CentreText(day, DATE_X, fb(day) - h(day) / 2, DATE),
-        step?.let { CentreText(it, 0.0, stepTop + fb(it), 2) },
-        sub?.let { CentreText(it, 0.0, stepTop + (step?.let { st -> fb(st) } ?: 0.0) + 20.0 * k, 2) },
+        step?.let { CentreText(it, lineX(it), stepTop + fb(it), 2) },
+        sub?.let { CentreText(it, lineX(it), stepTop + (step?.let { st -> fb(st) } ?: 0.0) + 20.0 * k, 2) },
         noteText?.let { CentreText(it, 0.0, noteBaseline!!, NOTE) },
     )
     var reach = 0.0
