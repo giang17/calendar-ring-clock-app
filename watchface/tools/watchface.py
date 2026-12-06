@@ -308,11 +308,11 @@ def build():
     sub_top = sub_base - ASCENT * us
     step_bottom = sub_top + LINE * us
     half = STEP_BOX / 2
-    def step_text(name, y, size, expr, color, alpha):
+    def step_text(name, y, size, expr, color, alpha, align="CENTER"):
         """Eine Zeile im Kasten; x und y im Komplikationsplatz (dessen linke obere Ecke = 0/0)."""
         return f"""        <PartText x="{i(FRAME_PAD_X)}" y="{i(y)}" width="{i(2 * half)}" height="{i(LINE * size)}" name="{name}">
           <Variant mode="AMBIENT" target="alpha" value="{alpha}"/>
-          <Text align="CENTER" ellipsis="TRUE">
+          <Text align="{align}" ellipsis="TRUE">
             <Font family="antonio" size="{f(size)}" color="{color}"><Template>%s<Parameter expression="{expr}"/></Template></Font>
           </Text>
         </PartText>"""
@@ -326,6 +326,27 @@ def build():
         </PartDraw>
 {step_text("StepText", FRAME_PAD_Y, ss, "[COMPLICATION.TEXT]", FRAME, A_FRAME)}
 {step_text("StepSub", FRAME_PAD_Y + sub_top - step_top, us, "[COMPLICATION.TITLE]", "#BFFEFEFE", A_TEXT)}
+      </Complication>
+      <Complication type="EMPTY"/>
+    </ComplicationSlot>""")
+
+    # Ganztägiges an derselben Stelle (Datenquelle All-day, LONG_TEXT, seit 06.12.2026): liefert nur,
+    # solange kein Schritt gilt, darum nie zugleich mit dem Kasten des Schritts. Wie in der App
+    # „● Titel“ je Zeile, beide Zeilen Schrift 14 und weiß, linksbündig (User 06.12.2026); WFF färbt
+    # den Punkt nicht nach dem Kalender. Gleiche Breite wie der Schritt, Höhe für zwei Zeilen 14.
+    ds_ = 14 * k
+    day2_top = ASCENT * ds_ + 20 * k - ASCENT * ds_
+    day_h = day2_top + LINE * ds_
+    add(f"""    <ComplicationSlot x="{i(C - half - FRAME_PAD_X)}" y="{i(C + step_top - FRAME_PAD_Y)}" width="{i(2 * (half + FRAME_PAD_X))}" height="{i(day_h + 2 * FRAME_PAD_Y)}" slotId="5" name="AllDay" displayName="@string/slot_all_day" supportedTypes="LONG_TEXT EMPTY" isCustomizable="TRUE">
+      <BoundingBox x="0" y="0" width="{i(2 * (half + FRAME_PAD_X))}" height="{i(day_h + 2 * FRAME_PAD_Y)}"/>
+      <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="EMPTY" primaryProvider="org.lcarsng.clock/org.lcarsng.clock.complication.AllDayComplicationService" primaryProviderType="LONG_TEXT"/>
+      <Complication type="LONG_TEXT">
+        <PartDraw x="0" y="0" width="{i(2 * (half + FRAME_PAD_X))}" height="{i(day_h + 2 * FRAME_PAD_Y)}" name="AllDayFrame">
+          <Variant mode="AMBIENT" target="alpha" value="0"/>
+          <RoundRectangle x="0.5" y="0.5" width="{f(2 * (half + FRAME_PAD_X) - 1)}" height="{f(day_h + 2 * FRAME_PAD_Y - 1)}" cornerRadiusX="{f(FRAME_RADIUS)}" cornerRadiusY="{f(FRAME_RADIUS)}"><Stroke color="{FRAME_LINE}" thickness="1"/></RoundRectangle>
+        </PartDraw>
+{step_text("AllDayText", FRAME_PAD_Y, ds_, "[COMPLICATION.TEXT]", TEXT, A_TEXT, "START")}
+{step_text("AllDaySub", FRAME_PAD_Y + day2_top, ds_, "[COMPLICATION.TITLE]", TEXT, A_TEXT, "START")}
       </Complication>
       <Complication type="EMPTY"/>
     </ComplicationSlot>""")

@@ -218,5 +218,28 @@
       </Complication>
       <Complication type="EMPTY"/>
     </ComplicationSlot>
+    <ComplicationSlot x="133" y="275" width="204" height="59" slotId="5" name="AllDay" displayName="@string/slot_all_day" supportedTypes="LONG_TEXT EMPTY" isCustomizable="TRUE">
+      <BoundingBox x="0" y="0" width="204" height="59"/>
+      <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="EMPTY" primaryProvider="org.lcarsng.clock/org.lcarsng.clock.complication.AllDayComplicationService" primaryProviderType="LONG_TEXT"/>
+      <Complication type="LONG_TEXT">
+        <PartDraw x="0" y="0" width="204" height="59" name="AllDayFrame">
+          <Variant mode="AMBIENT" target="alpha" value="0"/>
+          <RoundRectangle x="0.5" y="0.5" width="203" height="58.38" cornerRadiusX="8" cornerRadiusY="8"><Stroke color="[CONFIGURATION.accent.1]" thickness="1"/></RoundRectangle>
+        </PartDraw>
+        <PartText x="12" y="3" width="180" height="25" name="AllDayText">
+          <Variant mode="AMBIENT" target="alpha" value="178"/>
+          <Text align="START" ellipsis="TRUE">
+            <Font family="antonio" size="19.6" color="#FFFEFEFE"><Template>%s<Parameter expression="[COMPLICATION.TEXT]"/></Template></Font>
+          </Text>
+        </PartText>
+        <PartText x="12" y="31" width="180" height="25" name="AllDaySub">
+          <Variant mode="AMBIENT" target="alpha" value="178"/>
+          <Text align="START" ellipsis="TRUE">
+            <Font family="antonio" size="19.6" color="#FFFEFEFE"><Template>%s<Parameter expression="[COMPLICATION.TITLE]"/></Template></Font>
+          </Text>
+        </PartText>
+      </Complication>
+      <Complication type="EMPTY"/>
+    </ComplicationSlot>
   </Scene>
 </WatchFace>

@@ -5,6 +5,7 @@
     <string name="slot_lane2">Bahn 2</string>
     <string name="slot_lane3">Bahn 3</string>
     <string name="slot_step">Nächster Schritt</string>
+    <string name="slot_all_day">Ganztägig</string>
     <string name="color_label">Farbe</string>
     <string name="color_blue">Hellblau</string>
     <string name="color_beige">Beige</string>

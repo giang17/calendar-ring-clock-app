@@ -6,6 +6,7 @@
     <string name="complication_lane2">Calendar lane 2</string>
     <string name="complication_lane3">Calendar lane 3</string>
     <string name="complication_step">Next step of a trip</string>
+    <string name="complication_all_day">All-day events today</string>
     <string name="widget_coming_up">Coming up</string>
     <string name="widget_coming_up_description">What comes next: duty, trip, the next appointments</string>
 </resources>

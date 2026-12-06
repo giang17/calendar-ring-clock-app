@@ -5,6 +5,7 @@
     <string name="slot_lane2">Lane 2</string>
     <string name="slot_lane3">Lane 3</string>
     <string name="slot_step">Next step</string>
+    <string name="slot_all_day">All-day</string>
     <!-- Farbe des Rahmens im Editor (ColorConfiguration accent, seit 03.12.2026). -->
     <string name="color_label">Colour</string>
     <string name="color_blue">Light blue</string>

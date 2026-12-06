@@ -5,6 +5,7 @@
     <string name="slot_lane2">轨道 2</string>
     <string name="slot_lane3">轨道 3</string>
     <string name="slot_step">下一步</string>
+    <string name="slot_all_day">全天</string>
     <string name="color_label">颜色</string>
     <string name="color_blue">浅蓝</string>
     <string name="color_beige">米色</string>

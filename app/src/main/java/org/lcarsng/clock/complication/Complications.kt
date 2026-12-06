@@ -52,7 +52,7 @@ object Complications {
         listOf(
             NextEntryComplicationService::class.java, DutyComplicationService::class.java,
             Lane1ComplicationService::class.java, Lane2ComplicationService::class.java, Lane3ComplicationService::class.java,
-            NextStepComplicationService::class.java,
+            NextStepComplicationService::class.java, AllDayComplicationService::class.java,
         ).forEach {
             ComplicationDataSourceUpdateRequester.create(context, ComponentName(context, it)).requestUpdateAll()
         }

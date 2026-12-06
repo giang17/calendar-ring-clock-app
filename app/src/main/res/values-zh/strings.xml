@@ -6,6 +6,7 @@
     <string name="complication_lane2">日历轨道 2</string>
     <string name="complication_lane3">日历轨道 3</string>
     <string name="complication_step">行程的下一步</string>
+    <string name="complication_all_day">今天的全天活动</string>
     <string name="widget_coming_up">即将到来</string>
     <string name="widget_coming_up_description">即将到来：值班、行程、接下来的日程</string>
 </resources>

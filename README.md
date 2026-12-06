@@ -75,7 +75,8 @@ Your app or language is not listed? [Open a New trip source issue](https://githu
 - **Watch face** (Watch Face Format) with the rings of your day and the next step of a trip (otherwise
   today's all-day events), on black;
   pick the colour of the frame in the watch face editor.
-- **Complications** for any watch face: next appointment, time left of your shift, next step of a trip.
+- **Complications** for any watch face: next appointment, time left of your shift, next step of a trip,
+  today's all-day events.
 - **Widget "Coming up"**: what is running now, then the next appointments, in the colours of your watch's
   colour theme (Wear OS 7 or later).
 - **Live Update** during a trip: the next step stays on the watch, and it vibrates one minute before you

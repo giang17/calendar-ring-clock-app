@@ -5,6 +5,7 @@
     <string name="slot_lane2">レーン 2</string>
     <string name="slot_lane3">レーン 3</string>
     <string name="slot_step">次のステップ</string>
+    <string name="slot_all_day">終日</string>
     <string name="color_label">色</string>
     <string name="color_blue">ライトブルー</string>
     <string name="color_beige">ベージュ</string>

@@ -6,6 +6,7 @@
     <string name="complication_lane2">Kalenderbahn 2</string>
     <string name="complication_lane3">Kalenderbahn 3</string>
     <string name="complication_step">Nächster Schritt einer Fahrt</string>
+    <string name="complication_all_day">Ganztägige Termine heute</string>
     <string name="widget_coming_up">Als Nächstes</string>
     <string name="widget_coming_up_description">Was als Nächstes kommt: Dienst, Fahrt, die nächsten Termine</string>
 </resources>

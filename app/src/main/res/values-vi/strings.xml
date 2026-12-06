@@ -6,6 +6,7 @@
     <string name="complication_lane2">Làn lịch 2</string>
     <string name="complication_lane3">Làn lịch 3</string>
     <string name="complication_step">Bước tiếp theo của chuyến đi</string>
+    <string name="complication_all_day">Sự kiện cả ngày hôm nay</string>
     <string name="widget_coming_up">Sắp tới</string>
     <string name="widget_coming_up_description">Những gì sắp tới: ca làm, chuyến đi, các cuộc hẹn tiếp theo</string>
 </resources>
