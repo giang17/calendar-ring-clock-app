@@ -33,10 +33,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.wear.ambient.AmbientLifecycleObserver
 import androidx.wear.compose.foundation.pager.HorizontalPager
+import androidx.wear.compose.foundation.pager.VerticalPager
 import androidx.wear.compose.foundation.requestFocusOnHierarchyActive
 import androidx.wear.compose.foundation.pager.rememberPagerState
 import androidx.wear.compose.material3.HorizontalPagerScaffold
 import androidx.wear.compose.material3.PagerScaffoldDefaults
+import androidx.wear.compose.material3.VerticalPagerScaffold
 import java.time.LocalDateTime
 import java.time.ZoneOffset
 import kotlinx.coroutines.delay
@@ -82,6 +84,10 @@ private const val ROTARY_STEP = 120f
 /** Seiten der Uhr: der Ring (Startansicht) und, nach links gewischt, die Spirale. */
 private const val RING_PAGE = 0
 private const val SPIRAL_PAGE = 1
+
+/** Seiten übereinander: Ring und Spirale, darunter die Liste „Coming up“. */
+private const val FACE_PAGE = 0
+private const val LIST_PAGE = 1
 
 /**
  * Die Uhr (Phase 3, #80): Termine vom Handy (ClockRepository, WatchLink); beim Öffnen und alle
@@ -167,8 +173,9 @@ class MainActivity : ComponentActivity() {
         }
         val fixedNow = extras?.getString("now")?.let { LocalDateTime.parse(it).toEpochSecond(ZoneOffset.UTC) }
         // In der App die ganze ausgedachte Woche (Spirale); der Ring zeigt an seinem Tag dasselbe wie of().
-        val demoDay = if (showcase) {
-            ShowcaseDay.week(fixedNow ?: Wall.now()).first
+        val showcaseWeek = if (showcase) ShowcaseDay.week(fixedNow ?: Wall.now()) else null
+        val demoDay = if (showcaseWeek != null) {
+            showcaseWeek.first
         } else if (BuildConfig.DEBUG && extras?.getBoolean("demo", false) == true) {
             DemoDay.entries(fixedNow ?: Wall.now())
         } else emptyList()
@@ -224,7 +231,11 @@ class MainActivity : ComponentActivity() {
         )
         setContent {
             CalendarRingClockTheme {
-                ClockScreen(fixedNow, startView, look, ambient.value, ambientTick.longValue, listOfNotNull(demo) + demoDay, startPage, startZoom)
+                ClockScreen(
+                    fixedNow, startView, look, ambient.value, ambientTick.longValue, listOfNotNull(demo) + demoDay, startPage, startZoom,
+                    extraCalendars = listOfNotNull(demo).map { "" } + (showcaseWeek?.second ?: demoDay.map { "" }),
+                    startList = extras?.getBoolean("list", false) == true,
+                )
             }
         }
     }
@@ -266,6 +277,8 @@ fun ClockScreen(
     extra: List<Entry> = emptyList(),
     startPage: Int = RING_PAGE,
     startZoom: SpiralZoom = SpiralZoom.WEEK,
+    extraCalendars: List<String> = emptyList(),
+    startList: Boolean = false,
 ) {
     val context = LocalView.current.context
     val repository = remember { ClockRepository.get(context) }
@@ -280,6 +293,8 @@ fun ClockScreen(
     // Der Zustand der Seiten lebt außerhalb des Pagers: im Ruhemodus steht nur der Ring da, danach
     // öffnet der Pager wieder auf der Seite, die offen war.
     val pager = rememberPagerState(initialPage = startPage) { 2 }
+    // Darunter die Liste „Coming up“ (Wischen nach oben, User 06.12.2026).
+    val vertical = rememberPagerState(initialPage = if (startList) LIST_PAGE else FACE_PAGE) { 2 }
     var zoom by rememberSaveable { mutableStateOf(startZoom) }
     // Spirale: um so viele Tage verschoben (Krone, User 05.12.2026; 0 = um heute).
     var shift by rememberSaveable { mutableIntStateOf(0) }
@@ -378,6 +393,8 @@ fun ClockScreen(
     }
 
     val entries = (state.data?.entries ?: emptyList()) + extra
+    val calendarOf = (state.data?.entries ?: emptyList()).indices.map { state.data?.calendarOf?.getOrNull(it) ?: "" } +
+        extra.indices.map { extraCalendars.getOrElse(it) { "" } }
 
     // Die Krone je Seite: Die Seite, die offen ist, holt sich den Fokus selbst (der Pager nimmt ihn
     // beim Wechsel der Seite sonst weg, und die Krone bliebe ohne Wirkung); onStep je ROTARY_STEP
@@ -436,36 +453,54 @@ fun ClockScreen(
             // Ruhemodus: immer der Ring in 24 h (Wahl des Users 03.12.2026), auch von der Spirale aus.
             ring()
         } else {
-            // Zwei Seiten: Wischen nach links zur Spirale, nach rechts zurück; auf dem Ring gehört
-            // der linke Rand dem System (Wischen nach rechts schließt die App, PagerDefaults
-            // .gestureInclusion). Die Punkte der Seiten erscheinen nur beim Wischen: unten steht die Ziffer.
-            HorizontalPagerScaffold(
-                pagerState = pager,
+            // Oben Ring und Spirale, darunter die Liste „Coming up“ (Wischen nach oben, User
+            // 06.12.2026). Die Krone gehört der offenen Seite, nicht dem Pager (sonst wechselte sie
+            // die Seite statt die Zeit zu schieben bzw. die Liste zu scrollen).
+            VerticalPagerScaffold(
+                pagerState = vertical,
                 pageIndicatorAnimationSpec = PagerScaffoldDefaults.FadeOutAnimationSpec,
             ) {
-                HorizontalPager(
-                    state = pager,
-                    flingBehavior = PagerScaffoldDefaults.snapWithSpringFlingBehavior(pager),
-                ) { page ->
-                    if (page == SPIRAL_PAGE) {
-                        // Die Krone schiebt einen Tag, Tippen wechselt die Stufe im Kreis.
-                        Box(Modifier.fillMaxSize().crown { shiftDays(it) }) {
-                            SpiralFace(
-                                entries = entries,
-                                now = now,
-                                zoom = zoom,
-                                shift = shift,
-                                palette = palette,
-                                dimPast = look.dim,
-                                fontScale = look.scale,
-                                numerals = look.numerals,
-                                modifier = Modifier.fillMaxSize(),
-                                onTap = { nextZoom() },
-                                onLongPress = { refreshNow() },
-                            )
-                        }
+                VerticalPager(
+                    state = vertical,
+                    flingBehavior = PagerScaffoldDefaults.snapWithSpringFlingBehavior(vertical),
+                    rotaryScrollableBehavior = null,
+                ) { level ->
+                    if (level == LIST_PAGE) {
+                        ComingUpList(entries, calendarOf, now, palette.background, palette.frame)
                     } else {
-                        ring()
+                        // Zwei Seiten: Wischen nach links zur Spirale, nach rechts zurück; auf dem Ring gehört
+                        // der linke Rand dem System (Wischen nach rechts schließt die App, PagerDefaults
+                        // .gestureInclusion). Die Punkte der Seiten erscheinen nur beim Wischen: unten steht die Ziffer.
+                        HorizontalPagerScaffold(
+                            pagerState = pager,
+                            pageIndicatorAnimationSpec = PagerScaffoldDefaults.FadeOutAnimationSpec,
+                        ) {
+                            HorizontalPager(
+                                state = pager,
+                                flingBehavior = PagerScaffoldDefaults.snapWithSpringFlingBehavior(pager),
+                            ) { page ->
+                                if (page == SPIRAL_PAGE) {
+                                    // Die Krone schiebt einen Tag, Tippen wechselt die Stufe im Kreis.
+                                    Box(Modifier.fillMaxSize().crown { shiftDays(it) }) {
+                                        SpiralFace(
+                                            entries = entries,
+                                            now = now,
+                                            zoom = zoom,
+                                            shift = shift,
+                                            palette = palette,
+                                            dimPast = look.dim,
+                                            fontScale = look.scale,
+                                            numerals = look.numerals,
+                                            modifier = Modifier.fillMaxSize(),
+                                            onTap = { nextZoom() },
+                                            onLongPress = { refreshNow() },
+                                        )
+                                    }
+                                } else {
+                                    ring()
+                                }
+                            }
+                        }
                     }
                 }
             }

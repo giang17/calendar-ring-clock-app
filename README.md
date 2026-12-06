@@ -72,6 +72,8 @@ Your app or language is not listed? [Open a New trip source issue](https://githu
   of your shifts at a glance; all-day events such as holidays run as thin lines beneath their day;
   tap to zoom in on three days, then on a single day in four turns of six hours; turn the crown to move it
   a day back or ahead.
+  Swipe up for **coming up**: what is running now, the next appointments and the all-day events of today
+  and tomorrow, as in the widget; turn the crown to scroll.
 - **Watch face** (Watch Face Format) with the rings of your day and the next step of a trip (otherwise
   today's all-day events), on black;
   pick the colour of the frame in the watch face editor.
