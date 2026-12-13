@@ -63,14 +63,17 @@ data class SpiralSpec(
 }
 
 /**
- * Zoomstufen der Spirale (Wahl des Users 03.12.2026): WEEK = Variante A, gestern bis in sieben
- * Tagen (9 Windungen, das Datenfenster der Uhr), Fahrten als ein Bogen; THREE_DAYS = Variante D,
- * gestern, heute, morgen, Fahrten in Etappen. Beide 24 h je Umlauf, Mitternacht oben. DAY =
+ * Zoomstufen der Spirale (Wahl des Users 03.12.2026): FIVE_DAYS (User 13.12.2026, wie die Web-Uhr
+ * der Site seit demselben Tag) gestern bis in drei Tagen, 5 Windungen, Fahrten in Etappen; sie
+ * ersetzt in den Apps WEEK = Variante A, gestern bis in sieben Tagen (9 Windungen, das Datenfenster
+ * der Uhr), Fahrten als ein Bogen, die im Kern für andere Nutzer bleibt; THREE_DAYS = Variante D,
+ * gestern, heute, morgen, Fahrten in Etappen. Alle drei 24 h je Umlauf, Mitternacht oben. DAY =
  * Variante H (User 05.12.2026): heute in 4 Windungen zu 6 h (0–6, 6–12, 12–18, 18–24 Uhr), Fahrten
  * in Etappen; eine Stunde ist so viermal so lang wie in THREE_DAYS. turn: Sekunden je Umlauf.
  */
 enum class SpiralZoom(val days: Int, val before: Int, val legs: Boolean, val turn: Long = 86_400) {
     WEEK(9, 1, false),
+    FIVE_DAYS(5, 1, true),
     THREE_DAYS(3, 1, true),
     DAY(1, 0, true, 6 * 3_600);
 
@@ -87,8 +90,19 @@ enum class SpiralZoom(val days: Int, val before: Int, val legs: Boolean, val tur
         legs = legs,
     )
 
-    /** Die nächste Stufe im Kreis (Tippen): Woche → drei Tage → Tag → Woche. */
-    fun next(): SpiralZoom = entries[(ordinal + 1) % entries.size]
+    /**
+     * Die nächste der angebotenen Stufen im Kreis (Tippen), in den Apps: fünf Tage → drei Tage → Tag →
+     * fünf Tage. Eine Stufe, die nicht angeboten wird, führt zur ersten angebotenen.
+     */
+    fun next(offered: List<SpiralZoom> = OFFERED): SpiralZoom {
+        val i = offered.indexOf(this)
+        return if (i < 0) offered.first() else offered[(i + 1) % offered.size]
+    }
+
+    companion object {
+        /** Die Stufen, die Uhr und Handy anbieten (User 13.12.2026: fünf Tage statt der Woche). */
+        val OFFERED: List<SpiralZoom> = listOf(FIVE_DAYS, THREE_DAYS, DAY)
+    }
 }
 
 /** Ein Stück eines Bogens auf der Linie, von u0 bis u1 in Umläufen; dotted = Fußweg. */
@@ -280,7 +294,7 @@ object Spiral {
 
     /**
      * Text im Kasten der Mitte: die Uhrzeit; um shift Tage verschoben stattdessen der Tag, um den die
-     * Spirale steht („SUN 29“, heute + shift): in der Stufe DAY seit Variante B, in Woche und drei Tagen
+     * Spirale steht („SUN 29“, heute + shift): in der Stufe DAY seit Variante B, in fünf und drei Tagen
      * ebenso (User 05.12.2026).
      */
     fun centreText(now: Long, shift: Int, locale: Locale): String =

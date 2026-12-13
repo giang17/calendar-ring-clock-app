@@ -93,10 +93,11 @@ private const val PAST_LEAD = 1.0 / 48
  * wechselt zoom); mit onTap meldet die Spirale den getippten Eintrag (null: daneben; Spiral.hit,
  * 24 dp Spielraum), selected hebt einen hervor, onLongPress wie bei ClockFace. onCentreTap: ein
  * Tippen in die Mitte (innerhalb der innersten Windung, Spiral.inCentre) geht dorthin statt an onTap
- * (Handy: wechselt Woche, drei Tage und Tag, User 05.12.2026).
+ * (Handy: wechselt fünf Tage, drei Tage und Tag, User 05. und 13.12.2026).
  *
- * now und alle Zeiten der Einträge sind Wanduhrzeit (Model.kt). zoom: WEEK (9 Tage, Fahrten als
- * ein Bogen), THREE_DAYS (mit Etappen) oder DAY (heute in 6-h-Windungen, mit Etappen); shift verschiebt die Windungen um so viele Tage (0: um
+ * now und alle Zeiten der Einträge sind Wanduhrzeit (Model.kt). zoom: FIVE_DAYS (gestern bis in
+ * drei Tagen, mit Etappen), WEEK (9 Tage, Fahrten als ein Bogen; in den Apps nicht mehr angeboten),
+ * THREE_DAYS (mit Etappen) oder DAY (heute in 6-h-Windungen, mit Etappen); shift verschiebt die Windungen um so viele Tage (0: um
  * heute; Speiche und Dimmen bleiben bei jetzt). Ganztägige Einträge liegen als Ebene 0 unter den übrigen
  * auf der Linie ihrer Tage (allDay: dünne Linien oder Bögen), mehrere nebeneinander; oben an jeder
  * Windung lassen sie dem Kürzel Platz. Einen Ruhemodus
@@ -107,7 +108,7 @@ fun SpiralFace(
     entries: List<Entry>,
     now: Long,
     modifier: Modifier = Modifier,
-    zoom: SpiralZoom = SpiralZoom.WEEK,
+    zoom: SpiralZoom = SpiralZoom.FIVE_DAYS,
     shift: Int = 0,
     palette: ClockPalette = ClockPalette(),
     dimPast: Boolean = true,

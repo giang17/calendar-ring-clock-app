@@ -135,15 +135,15 @@ private val SPACE = Color(0xFF001B33)
  * aufgeklappt mit den Zeilen einer Fahrt (Entry.lines). ↺ kehrt zu jetzt zurück und holt neu.
  * Querformat: die Uhr links, Leiste und Liste rechts.
  *
- * Seit 04.12.2026 der vierte Reiter SPIRAL: statt des Rings die Spirale der Woche (SpiralFace, wie
- * die zweite Seite der Uhr). Ein Tippen auf die Uhrzeit in der Mitte wechselt im Kreis zwischen der
- * Woche, drei Tagen und dem Tag in 6-h-Windungen, Minus und Plus schieben die Spirale einen Tag zurück oder vor, ↺ zurück um heute
+ * Seit 04.12.2026 der vierte Reiter SPIRAL: statt des Rings die Spirale (fünf Tage um heute, bis 13.12.2026 die Woche) (SpiralFace, wie
+ * die zweite Seite der Uhr). Ein Tippen auf die Uhrzeit in der Mitte wechselt im Kreis zwischen
+ * fünf Tagen, drei Tagen und dem Tag in 6-h-Windungen, Minus und Plus schieben die Spirale einen Tag zurück oder vor, ↺ zurück um heute
  * (seit 05.12.2026); Tippen auf einen Eintrag wählt ihn, die Liste zeigt dann seinen Tag (sonst
  * heute, verschoben mit Minus und Plus).
  *
  * Für Bildschirmfotos per Intent: now (Wanduhrzeit, z. B. 2026-11-24T13:20, hält die Zeit
  * an), view (24, 12, 1), page (spiral: mit der Spirale beginnen), zoom (3: drei Tage, 1: der Tag in 6-h-Windungen statt der
- * Woche), scale (Schrift, Vorgabe FONT_SCALE), bg (space, black statt der
+ * fünf Tage), scale (Schrift, Vorgabe FONT_SCALE), bg (space, black statt der
  * Kartenfläche), logo (marktext: mit Marke wie bis 29.11.2026); nur im Debug-Build demo (Beispieltag DemoDay statt der Termine), select
  * (Titel eines Eintrags, der gewählt erscheint) und screen = settings (Einstellungen, mit demo die
  * Beispiel-Kalender; open = Platz des aufgeklappten Kalenders, more = erweiterte Felder) und colors
@@ -187,10 +187,10 @@ class MainActivity : ComponentActivity() {
             else -> ClockView.HALF
         }
         val startSpiral = extras?.getString("page") == "spiral"
-        val startZoom = when (extras?.getInt("zoom", 9)) {
+        val startZoom = when (extras?.getInt("zoom", 5)) {
             3 -> SpiralZoom.THREE_DAYS
             1 -> SpiralZoom.DAY
-            else -> SpiralZoom.WEEK
+            else -> SpiralZoom.FIVE_DAYS
         }
         val scale = extras?.getFloat("scale", FONT_SCALE) ?: FONT_SCALE
         val background = when (extras?.getString("bg")) {
@@ -245,7 +245,7 @@ fun PhoneApp(
     more: Boolean = false,
     showcase: Boolean = false,
     startSpiral: Boolean = false,
-    startZoom: SpiralZoom = SpiralZoom.WEEK,
+    startZoom: SpiralZoom = SpiralZoom.FIVE_DAYS,
 ) {
     val context = LocalContext.current
     val activity = LocalActivity.current
@@ -310,7 +310,7 @@ fun PhoneClockScreen(
     showcase: Boolean = false,
     side: (@Composable (Modifier) -> Unit)? = null,
     startSpiral: Boolean = false,
-    startZoom: SpiralZoom = SpiralZoom.WEEK,
+    startZoom: SpiralZoom = SpiralZoom.FIVE_DAYS,
     onSettings: () -> Unit = {},
 ) {
     val context = LocalContext.current
@@ -480,7 +480,7 @@ fun PhoneClockScreen(
             selected = selected,
             // Tippen auf einen Eintrag wählt ihn (nochmals: abwählen), daneben hebt es die Wahl auf.
             onTap = { hit -> selected = if (hit == selected) null else hit },
-            // Tippen auf die Uhrzeit in der Mitte wechselt Woche, drei Tage und Tag (User 05.12.2026).
+            // Tippen auf die Uhrzeit in der Mitte wechselt fünf Tage, drei Tage und Tag (User 05. und 13.12.2026).
             onCentreTap = ::zoomSpiral,
             onLongPress = ::reset,
             // Ganztägiges als Bögen: auf dem Handy ist Platz (Wahl des Users 05.12.2026).

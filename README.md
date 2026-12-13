@@ -68,7 +68,7 @@ Your app or language is not listed? [Open a New trip source issue](https://githu
 - **Watch app:** the ring of your day (tap to switch 24 h, 12 h, 1 h), turn the crown to look ahead,
   appointments and the next step of a trip in the centre, otherwise today's all-day events, in the
   colours of your watch's colour theme.
-  Swipe left for the **spiral**: one turn per day from yesterday to a week ahead, so you see the rhythm
+  Swipe left for the **spiral**: one turn per day from yesterday to three days ahead, so you see the rhythm
   of your shifts at a glance; all-day events such as holidays run as thin lines beneath their day;
   tap to zoom in on three days, then on a single day in four turns of six hours; turn the crown to move it
   a day back or ahead.
@@ -85,7 +85,7 @@ Your app or language is not listed? [Open a New trip source issue](https://githu
   have to get off (on Wear OS 6 an ordinary ongoing notification). Without a paired watch, the phone app
   shows it instead.
 - **Phone app:** the same clock and the list of your day (tap the clock to switch 24 h, 12 h, 1 h; swipe
-  to look ahead; SPIRAL shows the week as a spiral: tap the time in the centre to zoom between the week, three
+  to look ahead; SPIRAL shows five days as a spiral: tap the time in the centre to zoom between five days, three
   days and a single day in four turns of six hours, − and + move it a day back or ahead), in
   the colours of your wallpaper; in landscape, the settings open next to the clock. It
   reads the phone's calendars and sends them to your watch.

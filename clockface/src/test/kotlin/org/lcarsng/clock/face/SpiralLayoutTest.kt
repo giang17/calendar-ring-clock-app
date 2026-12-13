@@ -22,6 +22,7 @@ class SpiralLayoutTest {
     private val inner = 46.0
     private val eps = 1e-9
     private val week = SpiralZoom.WEEK.spec(now, inner)
+    private val five = SpiralZoom.FIVE_DAYS.spec(now, inner)
     private val three = SpiralZoom.THREE_DAYS.spec(now, inner)
     private val day = SpiralZoom.DAY.spec(now, inner)
 
@@ -46,10 +47,19 @@ class SpiralLayoutTest {
         assertEquals(t("2026-12-01T00:00"), day.end)
         assertTrue(day.legs)
         assertEquals(36.0, day.pitch, eps)
-        // Tippen im Kreis.
-        assertEquals(SpiralZoom.THREE_DAYS, SpiralZoom.WEEK.next())
+        // Fünf Tage (User 13.12.2026): gestern bis in drei Tagen, heute in der zweiten Windung, mit Etappen.
+        assertEquals(t("2026-11-29T00:00"), five.start)
+        assertEquals(5, five.turns)
+        assertEquals(t("2026-12-04T00:00"), five.end)
+        assertTrue(five.legs)
+        assertEquals(1.0 + 800.0 / 1440, five.turnOf(now), eps)
+        // Tippen im Kreis durch die angebotenen Stufen; die Woche bietet keine App mehr an.
+        assertEquals(listOf(SpiralZoom.FIVE_DAYS, SpiralZoom.THREE_DAYS, SpiralZoom.DAY), SpiralZoom.OFFERED)
+        assertEquals(SpiralZoom.THREE_DAYS, SpiralZoom.FIVE_DAYS.next())
         assertEquals(SpiralZoom.DAY, SpiralZoom.THREE_DAYS.next())
-        assertEquals(SpiralZoom.WEEK, SpiralZoom.DAY.next())
+        assertEquals(SpiralZoom.FIVE_DAYS, SpiralZoom.DAY.next())
+        assertEquals(SpiralZoom.FIVE_DAYS, SpiralZoom.WEEK.next())
+        assertEquals(SpiralZoom.FIVE_DAYS, SpiralZoom.WEEK.next(SpiralZoom.entries))
     }
 
     @Test
