@@ -19,7 +19,7 @@ permission: the phone app sends your calendar only to your own watch.
   <tr>
     <td align="center"><img src="docs/screenshots/watch-1-ring-12h-round.png" width="160" alt="Ring of the day, 12 hours"><br><sub>Your day as a ring</sub></td>
     <td align="center"><img src="docs/screenshots/watch-2-trip-1h-round.png" width="160" alt="During a trip, 1 hour"><br><sub>On a trip: the next step</sub></td>
-    <td align="center"><img src="docs/screenshots/watch-7-spiral-week-round.png" width="160" alt="Spiral of the week"><br><sub>Swipe left: your week as a spiral</sub></td>
+    <td align="center"><img src="docs/screenshots/watch-7-spiral-5-days-round.png" width="160" alt="Spiral of five days"><br><sub>Swipe left: five days as a spiral</sub></td>
     <td align="center"><img src="docs/screenshots/watch-3-watchface-round.png" width="160" alt="Watch face"><br><sub>Watch face</sub></td>
     <td align="center"><img src="docs/screenshots/watch-5-widget-coming-up-round.png" width="160" alt="Widget Coming up"><br><sub>Widget “Coming up”</sub></td>
   </tr>
@@ -33,7 +33,7 @@ permission: the phone app sends your calendar only to your own watch.
 </table>
 <table>
   <tr>
-    <td align="center"><img src="docs/screenshots/phone-4-landscape-spiral.png" width="720" alt="Phone in landscape: spiral of the week next to the list of the day"><br><sub>The week as a spiral: one turn per day, yesterday inside. The colours follow your wallpaper.</sub></td>
+    <td align="center"><img src="docs/screenshots/phone-4-landscape-spiral.png" width="720" alt="Phone in landscape: spiral of five days next to the list of the day"><br><sub>Five days as a spiral: one turn per day, yesterday inside. The colours follow your wallpaper.</sub></td>
   </tr>
 </table>
 
