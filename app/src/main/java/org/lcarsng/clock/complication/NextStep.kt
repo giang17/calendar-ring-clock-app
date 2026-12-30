@@ -17,11 +17,11 @@ import org.lcarsng.clock.data.ClockRepository
 import org.lcarsng.clock.data.Wall
 import org.lcarsng.clock.face.ALL_DAY_DOT
 import org.lcarsng.clock.face.Clock
-import org.lcarsng.clock.face.ClockGeometry
 import org.lcarsng.clock.face.ClockTexts
 import org.lcarsng.clock.face.ClockView
 import org.lcarsng.clock.face.Entry
 import org.lcarsng.clock.face.Step
+import org.lcarsng.clock.face.StepTimeline
 import org.lcarsng.clock.presentation.MainActivity
 import java.time.Instant
 import java.util.Locale
@@ -34,32 +34,10 @@ import java.util.Locale
  * weitere als „+n“ an der zweiten; das Zifferblatt setzt sie linksbündig in seinen festen Farben,
  * der Punkt hat keine eigene. Damit der Kasten auf die Sekunde wechselt, ohne dass die Uhr zur
  * richtigen Zeit nachfragt, liefern beide eine Zeitleiste: für jeden Abschnitt der nächsten
- * 24 Stunden, was dann gilt; sonst nichts (der Kasten fehlt).
+ * 24 Stunden, was dann gilt; sonst nichts (der Kasten fehlt). Die Abschnitte rechnet StepTimeline
+ * in clockface.
  */
 object NextStep {
-    /** So weit voraus rechnet die Zeitleiste (danach fragt das System ohnehin neu). */
-    private const val HORIZON = 24 * 3_600L
-
-    /** Zeitpunkte, an denen sich der Schritt ändern kann (Wanduhrzeit, sortiert, ab now). */
-    fun changes(entries: List<Entry>, now: Long): List<Long> {
-        val lead = ClockGeometry.STEP_LEAD
-        val out = sortedSetOf(now)
-        for (e in entries) {
-            if (e.allDay) {
-                out += e.start
-                out += e.end
-                continue
-            }
-            if (e.steps.isEmpty()) continue
-            out += e.start - lead
-            out += e.end
-            e.steps.forEach { out += it.at + 1 } // ein Schritt gilt bis einschließlich at
-        }
-        var day = now - ClockGeometry.mod(now, 86_400) + 86_400
-        while (day < now + HORIZON) { out += day; day += 86_400 }
-        return out.filter { it in now until now + HORIZON }
-    }
-
     /** Schritt zu einem Zeitpunkt wie in der App (Ansicht 24 h, laufender Tag). */
     fun at(entries: List<Entry>, t: Long): Step? =
         Clock.centre(entries, t, ClockView.DAY, null, Locale.getDefault()).step
@@ -92,21 +70,14 @@ object NextStep {
         val repository = ClockRepository.get(service)
         repository.load()
         val entries = (repository.state.value.data?.entries ?: emptyList()) + DemoExtra.entries
-        val now = Wall.now()
-        val points = changes(entries, now)
-        val timeline = mutableListOf<TimelineEntry>()
-        var fallback: Step? = null
-        points.forEachIndexed { i, t ->
-            val step = content(entries, t)
-            val data = step?.let { data(service, it) } ?: NoDataComplicationData()
-            if (step != null && fallback == null) fallback = step
-            val until = points.getOrNull(i + 1) ?: (t + 3_600)
-            timeline += TimelineEntry(
-                TimeInterval(Instant.ofEpochMilli(Wall.toMillis(t)), Instant.ofEpochMilli(Wall.toMillis(until))),
-                data,
+        val spans = StepTimeline.spans(entries, Wall.now(), content)
+        val timeline = spans.map { span ->
+            TimelineEntry(
+                TimeInterval(Instant.ofEpochMilli(Wall.toMillis(span.from)), Instant.ofEpochMilli(Wall.toMillis(span.until))),
+                span.step?.let { data(service, it) } ?: NoDataComplicationData(),
             )
         }
-        val first = fallback ?: return ComplicationDataTimeline(NoDataComplicationData(), emptyList())
+        val first = spans.firstNotNullOfOrNull { it.step } ?: return ComplicationDataTimeline(NoDataComplicationData(), emptyList())
         return ComplicationDataTimeline(data(service, first), timeline)
     }
 
