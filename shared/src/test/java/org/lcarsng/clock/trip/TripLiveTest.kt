@@ -122,4 +122,14 @@ class TripLiveTest {
         assertEquals(listOf("Fahrt", "in drei Tagen"), trips.map { it.title })
         assertEquals(later.start - TripLive.LEAD, TripLive.nextEvent(trips, trip.end + TripLive.TAIL))
     }
+
+    @Test
+    fun nachDerAnkunftStehtDieAnkunft() {
+        // Endet die Fahrt mit der Linie, sind Aussteigen und Ankunft in derselben Minute fällig. Solange sie
+        // läuft, gilt das Aussteigen, danach (TAIL) die Ankunft — am 30.12.2026 blieb das Aussteigen stehen.
+        val end = t + 25 * 60
+        val ride = Entry(t, end, title = "Fahrt", steps = listOf(Step(t, "LINE 16", ""), Step(end, "GET OFF", "", alert = true), Step(end, "ARRIVAL", "")))
+        assertEquals("GET OFF", TripLive.step(ride, end + 59).text)
+        assertEquals("ARRIVAL", TripLive.step(ride, end + 60).text)
+    }
 }

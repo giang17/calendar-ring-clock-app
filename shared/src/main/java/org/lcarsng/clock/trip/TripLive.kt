@@ -80,7 +80,7 @@ object TripLive {
     internal fun shown(trips: List<Entry>, now: Long): Entry? = Clock.stepping(trips, now, LEAD, TAIL)
 
     /** Welchen Schritt der Fahrt es zeigt: wie die Uhr (Clock.stepAt), nach dem letzten weiter diesen. */
-    internal fun step(trip: Entry, now: Long): Step = Clock.stepAt(trip.steps, now) ?: trip.steps.maxBy { it.at }
+    internal fun step(trip: Entry, now: Long): Step = Clock.stepAt(trip.steps, now) ?: trip.steps.sortedBy { it.at }.last()
 
     /**
      * Die Erinnerungen ans Aussteigen, die jetzt fällig sind — aus allen Fahrten, auch wenn das Live
