@@ -2,6 +2,7 @@ package org.lcarsng.clock.calendar.source
 
 import org.json.JSONArray
 import org.json.JSONObject
+import org.lcarsng.clock.calendar.Journey
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -113,7 +114,7 @@ object CalendarPayload {
      * [ID, Kalender, Beginn, Ende, ganztägig, Titel, Ort] und bei einer Fahrt {legs, to} als achtes
      * Feld, dazu now, from, to und synced — alle Zeiten als Wanduhrzeit von zone. events sind schon
      * aufbereitet (prepare()); nur die, die das Fenster berühren, geordnet wie die Site (Beginn,
-     * ganztägige zuerst, Titel).
+     * ganztägige zuerst, Titel). readTrip liest die Fahrt aus einer Beschreibung (für Tests ersetzbar).
      */
     fun build(
         calendars: List<SourceCalendar>,
@@ -122,13 +123,14 @@ object CalendarPayload {
         now: Long,
         window: Pair<Long, Long>? = deviceWindow(now, zone),
         synced: Long = now,
+        readTrip: (String, Long, Long) -> Journey? = TripParser::parse,
     ): JSONObject {
         val index = calendars.withIndex().associate { (i, c) -> c.key to i }
         val rows = JSONArray()
         events
             .filter { it.calendar in index && (window == null || (it.end > window.first && it.start < window.second)) }
             .sortedWith(compareBy<RawEvent> { it.start }.thenByDescending { it.allDay }.thenBy { it.title.lowercase() })
-            .forEach { e -> rows.put(row(e, index.getValue(e.calendar), zone)) }
+            .forEach { e -> rows.put(row(e, index.getValue(e.calendar), zone, readTrip)) }
         return JSONObject()
             .put("calendars", JSONArray(calendars.map { JSONArray(listOf(it.label, it.color, it.key)) }))
             .put("rows", rows)
@@ -142,11 +144,13 @@ object CalendarPayload {
             .put("synced", if (synced > 0) wall(synced, zone) else 0)
     }
 
-    private fun row(e: RawEvent, calendar: Int, zone: ZoneId): JSONArray {
+    private fun row(e: RawEvent, calendar: Int, zone: ZoneId, readTrip: (String, Long, Long) -> Journey?): JSONArray {
         var start = wall(e.start, zone)
         var end = wall(e.end, zone)
         // Eine Fahrt: ihre Etappen als achtes Feld; Beginn und Ende umfassen die ganze Fahrt.
-        val trip = if (e.description.isNotEmpty() && !e.allDay) TripParser.parse(e.description, start, end) else null
+        // Beschreibungen kommen auch aus fremden Einladungen: Scheitert ein Leser an einer, bleibt sie
+        // ein gewöhnlicher Termin und hält die übrigen nicht auf (30.12.2026).
+        val trip = if (e.description.isNotEmpty() && !e.allDay) runCatching { readTrip(e.description, start, end) }.getOrNull() else null
         if (trip != null) {
             val (s, t) = TripParser.span(trip, start, end)
             start = s

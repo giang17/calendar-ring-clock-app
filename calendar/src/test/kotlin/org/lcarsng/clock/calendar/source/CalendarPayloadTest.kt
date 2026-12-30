@@ -3,6 +3,8 @@ package org.lcarsng.clock.calendar.source
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.lcarsng.clock.calendar.DeviceDataParser
+import org.lcarsng.clock.calendar.Journey
+import org.lcarsng.clock.calendar.Leg
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.ZoneOffset
@@ -107,5 +109,33 @@ class CalendarPayloadTest {
         assertEquals(wall("2026-11-30T09:05"), data.entries[2].start)
         assertEquals(wall("2026-11-30T09:15"), data.entries[2].end)
         assertEquals(2, data.entries[2].segments.size)
+    }
+
+    /** Titel und ob es eine Fahrt ist, je Zeile der Antwort. */
+    private fun titlesAndTrips(events: List<RawEvent>, readTrip: ((String, Long, Long) -> Journey?)? = null): List<Pair<String, Boolean>> {
+        val calendars = listOf(SourceCalendar("personal", "Personal", "frame"))
+        val now = at("2026-11-29T13:30")
+        val json = if (readTrip == null) CalendarPayload.build(calendars, events, berlin, now)
+        else CalendarPayload.build(calendars, events, berlin, now, readTrip = readTrip)
+        val rows = json.getJSONArray("rows")
+        return (0 until rows.length()).map { rows.getJSONArray(it).let { r -> r.getString(5) to (r.length() > 7) } }
+    }
+
+    private val coffee = RawEvent(20, "personal", at("2026-11-29T15:00"), at("2026-11-29T16:00"), false, "Kaffee")
+    private val invitation = RawEvent(21, "personal", at("2026-11-29T17:00"), at("2026-11-29T18:00"), false, "Einladung", description = "x")
+
+    @Test
+    fun unlesbareBeschreibungHaeltDieAnderenNichtAuf() {
+        // Eine Dauer jenseits von Int brach bis 30.12.2026 das Lesen aller Termine ab.
+        val huge = invitation.copy(description = "Walk 99999999999 min (650 m)")
+        assertEquals(listOf("Kaffee", "Einladung"), titlesAndTrips(listOf(huge, coffee)).map { it.first })
+    }
+
+    @Test
+    fun gescheiterterLeserErgibtGewoehnlichenTermin() {
+        val got = titlesAndTrips(listOf(invitation, coffee.copy(description = "ok"))) { text, start, end ->
+            if (text == "x") error("Leser gescheitert") else Journey(listOf(Leg(start, end, "walk")))
+        }
+        assertEquals(listOf("Kaffee" to true, "Einladung" to false), got)
     }
 }

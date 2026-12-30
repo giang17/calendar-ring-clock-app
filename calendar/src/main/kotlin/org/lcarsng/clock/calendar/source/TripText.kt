@@ -13,6 +13,9 @@ internal object TripText {
     private val PLATFORM_IN_BRACKETS = Regex("\\s*\\($PLATFORM\\s*([^)]+)\\)")
     private val DURATION = Regex("(?:(\\d+)\\s*(?:hrs?|h|Std\\.?)\\s*)?(?:(\\d+)\\s*min\\.?)?", RegexOption.IGNORE_CASE)
 
+    /** Längere Dauern (eine Woche) sind keine Fahrt, sondern Unsinn im Text; schützt auch vor Überlauf. */
+    private const val MAX_MINUTES = 7 * 24 * 60L
+
     /** Eine Etappe beim Lesen; Fußwege ohne Uhrzeit tragen zuerst nur minutes (walks() setzt start und end). */
     data class RawLeg(
         var start: Long?,
@@ -68,13 +71,14 @@ internal object TripText {
         }
     }
 
-    /** Eine Dauer in Minuten: „14 min“, „1 Std. 5 Min.“, „1 h 5 min“, „1 hr 5 min“, „4h 26min“; null ohne Angabe vorn. */
+    /** Eine Dauer in Minuten: „14 min“, „1 Std. 5 Min.“, „1 h 5 min“, „1 hr 5 min“, „4h 26min“; null ohne Angabe vorn oder bei einer unsinnig großen Zahl. */
     fun minutes(text: String): Int? {
         val m = DURATION.find(text.trim()) ?: return null
         if (m.value.isEmpty()) return null
-        val h = m.groups[1]?.value?.toInt() ?: 0
-        val min = m.groups[2]?.value?.toInt() ?: 0
-        return h * 60 + min
+        val h = m.groups[1]?.let { it.value.toLongOrNull() ?: return null } ?: 0
+        val min = m.groups[2]?.let { it.value.toLongOrNull() ?: return null } ?: 0
+        if (h > MAX_MINUTES || min > MAX_MINUTES) return null
+        return (h * 60 + min).takeIf { it <= MAX_MINUTES }?.toInt()
     }
 
     /**

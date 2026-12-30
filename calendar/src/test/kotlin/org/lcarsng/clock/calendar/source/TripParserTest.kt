@@ -620,6 +620,10 @@ Ankunft bei Rathaus
         assertEquals(266, TripText.minutes("4h 26min"))
         assertEquals(null, TripText.minutes("ca. 5 min"))
         assertEquals(null, TripText.minutes(""))
+        // Unsinnig große Zahlen: keine Dauer, kein Absturz und kein Überlauf (30.12.2026).
+        assertEquals(null, TripText.minutes("99999999999 min"))
+        assertEquals(null, TripText.minutes("99999999999999999999 h 5 min"))
+        assertEquals(null, TripText.minutes("40000000 h"))
     }
 
     @Test
