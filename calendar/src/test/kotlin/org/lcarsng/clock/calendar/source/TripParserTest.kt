@@ -271,6 +271,61 @@ Arrive at Rathaus
     )
 
     /**
+     * VRS-App mit Echtzeit, echter Eintrag vom 30.12.2026 (Datum, Orte und Linie ersetzt): kurz vor der
+     * Abfahrt gespeichert, nennt sie die erwartete Uhrzeit und dahinter die aus dem Fahrplan. Es gilt die
+     * erwartete. Bis dahin war so eine Fahrt nur ein gewöhnlicher Termin.
+     */
+    @Test
+    fun vrsAppEchtzeit() = check(
+        """
+Abfahrt Mi, 02.12.2026, 17:22 Uhr
+Ab: Musterweg 1, 53111 Bonn
+Nach: Tannenbusch Süd, Bonn
+Umstiege: 1
+
+1) Fussweg (Dauer: 10 min)
+ab Musterweg 1, 53111 Bonn
+an Musterdorf Rathaus, Bonn
+
+2) Linie 612, Richtung: Musterberg
+17:23 (laut Fahrplan: 17:22) ab Musterdorf Rathaus, Bonn
+17:34 (laut Fahrplan: 17:35) an Bonn Hauptbahnhof (ZOB) (Bussteig D2), Bonn
+
+3) Fussweg (Dauer: 6 min)
+ab Bonn Hauptbahnhof (ZOB) (Bussteig D2), Bonn
+an Bonn Hauptbahnhof (U) (Gleis U1), Bonn
+
+4) Linie 16, Richtung: Niehl Sebastianstr.
+17:42 ab Bonn Hauptbahnhof (U) (Gleis U1), Bonn
+17:47 an Tannenbusch Süd (Gleis 1), Bonn
+
+Rheinlandtarif
+Einzelticket Preisstufe 1b: 4,00 €
+
+Abgerufen in der VRS-App am 02.12.2026, 17:10 Uhr
+        """.trimIndent(),
+        1796232120,
+        1796233620,
+        Journey(
+            listOf(
+                Leg(1796231580, 1796232180, "walk", "", "", "Musterweg 1", ""),
+                Leg(1796232180, 1796232840, "ride", "612", "Musterberg", "Musterdorf Rathaus", ""),
+                Leg(1796232840, 1796233200, "walk", "", "", "Bonn Hauptbahnhof (ZOB)", "D2"),
+                Leg(1796233320, 1796233620, "ride", "16", "Niehl Sebastianstr.", "Bonn Hauptbahnhof (U)", "U1"),
+            ),
+            "Tannenbusch Süd",
+        ),
+        1796231580L to 1796233620L,
+    )
+
+    @Test
+    fun vrsAppKlammerOhneUhrzeit() {
+        // Nur eine Uhrzeit in der Klammer ist der Fahrplan; anderes ist unbekannt, lieber keine Fahrt.
+        val text = "1) Linie 612, Richtung: Musterberg\n17:23 (unbekannt) ab Musterdorf Rathaus, Bonn\n17:34 an Bonn Hauptbahnhof (ZOB), Bonn\n"
+        assertEquals(null, TripParser.parse(text, 1796232120, 1796233620))
+    }
+
+    /**
      * VRS-App englisch, echter Eintrag vom 29.11.2026 (Adresse ersetzt), 30.11.2026 10:15–11:17:
      * Straßenbahn, Regionalbahn, Stadtbahn mit drei Fußwegen. Steige bleiben deutsch.
      */

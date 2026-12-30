@@ -58,6 +58,8 @@ internal object VrsWebReader : TripReader {
  * VRS-App: nummerierte Blöcke „1) Fussweg (Dauer: 13 min)“, „2) Linie 66, Richtung: …“ mit „20:34 ab …“.
  * Englisch (echter Eintrag vom 29.11.2026): „1) Walk (Duration: 10 min)“, „from …“/„to …“, „2) Line 62,
  * Direction: …“ mit „10:15 from …“/„10:26 to …“, Ziel „To: …“; die Steige bleiben deutsch („(Gleis 1)“).
+ * Mit Echtzeit (echter Eintrag vom 30.12.2026) steht der Fahrplan in Klammern hinter der erwarteten
+ * Uhrzeit: „17:23 (laut Fahrplan: 17:22) ab …“; es gilt die erwartete.
  */
 internal object VrsAppReader : TripReader {
     private val SIGN = ml("^\\d+\\) (?:Fu(?:ss|ß)weg|Walk|Linie |Line )")
@@ -65,8 +67,8 @@ internal object VrsAppReader : TripReader {
     private val WALK = Regex("^\\d+\\) (?:Fu(?:ss|ß)weg|Walk)(?: \\((?:Dauer|Duration): ([^)]+)\\))?")
     private val WALK_FROM = ml("^(?:ab|from) (?!\\d{1,2}:\\d{2}\\b)(.+)$")
     private val RIDE = ml("^\\d+\\) (?:Linie|Line) (.+?)(?:, (?:Richtung|Direction): (.+))?$")
-    private val DEPARTURE = ml("^(\\d{1,2}):(\\d{2}) (?:ab|from) (.+)$")
-    private val ARRIVAL = ml("^(\\d{1,2}):(\\d{2}) (?:an|to) ")
+    private val DEPARTURE = ml("^(\\d{1,2}):(\\d{2})(?: \\([^)]*\\d{1,2}:\\d{2}\\))? (?:ab|from) (.+)$")
+    private val ARRIVAL = ml("^(\\d{1,2}):(\\d{2})(?: \\([^)]*\\d{1,2}:\\d{2}\\))? (?:an|to) ")
     private val TO = ml("^(?:Nach|To): (.+)$")
 
     override fun read(text: String, start: Long, end: Long): RawTrip? {
