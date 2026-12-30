@@ -80,7 +80,7 @@ object Lanes {
         val lanes = List(COUNT) { mutableListOf<Item>() }
         for (item in spans) {
             val target = lanes.firstOrNull { l -> l.size < perLane && l.none { it.to > item.from && it.from < item.to } }
-            if (target == null) Log.w(TAG, "no lane for ${item.entry.title.take(30)} (${Clock.hhmm(item.from)})") else target += item
+            if (target == null) Log.w(TAG, "no lane for the appointment at ${Clock.hhmm(item.from)}") else target += item
         }
         return Turn(start, end, lanes)
     }

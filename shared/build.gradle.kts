@@ -35,7 +35,8 @@ dependencies {
     testImplementation(libs.json)
 }
 
-// ManifestTest liest die Manifeste der beiden Apps.
+// ManifestTest liest die Manifeste der beiden Apps, LogTest den Code aller Module.
 tasks.withType<Test>().configureEach {
     inputs.files("../app/src/main/AndroidManifest.xml", "../phone/src/main/AndroidManifest.xml")
+    inputs.files(listOf("app", "phone", "shared", "calendar", "clockface").map { fileTree("../$it/src") { include("**/*.kt", "**/*.java") } })
 }
