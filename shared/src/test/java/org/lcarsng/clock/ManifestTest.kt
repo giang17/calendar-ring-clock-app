@@ -9,8 +9,8 @@ import javax.xml.parsers.DocumentBuilderFactory
 
 /**
  * Was in den Manifesten beider Apps stehen muss, damit shared dort funktioniert. Fehlt es, merkt man es
- * erst am Gerät: nach einem Neustart (kein Wecker der Fahrt) bzw. auf einem neuen Handy (Einstellungen
- * beim falschen Kalender).
+ * erst am Gerät: nach einem Neustart (kein Wecker der Fahrt), auf einer Reise (Termine in der alten
+ * Zeitzone) bzw. auf einem neuen Handy (Einstellungen beim falschen Kalender).
  */
 class ManifestTest {
 
@@ -30,6 +30,12 @@ class ManifestTest {
         val receiver = manifest.all("receiver").single { it.name().endsWith(".TripAlarmReceiver") }
         assertTrue(app, receiver.all("action").any { it.name() == "android.intent.action.BOOT_COMPLETED" })
         assertTrue(app, manifest.all("uses-permission").any { it.name() == "android.permission.RECEIVE_BOOT_COMPLETED" })
+    }
+
+    @Test
+    fun meldungBeiAndererZeitzone() = manifests.forEach { (app, manifest) ->
+        val receiver = manifest.all("receiver").single { it.name().endsWith(".ZoneChangeReceiver") }
+        assertTrue(app, receiver.all("action").any { it.name() == "android.intent.action.TIMEZONE_CHANGED" })
     }
 
     @Test

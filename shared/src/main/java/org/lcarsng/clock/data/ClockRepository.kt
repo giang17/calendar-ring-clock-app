@@ -1,6 +1,8 @@
 package org.lcarsng.clock.data
 
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
 import android.provider.CalendarContract
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
@@ -80,11 +82,12 @@ class ClockRepository private constructor(context: Context) {
         if (config.phoneCalendar && !PhoneCalendarSource.permitted(app)) Status.NO_PERMISSION else Status.LOADING
 
     /**
-     * Den Zwischenspeicher lesen (einmal beim Start); die Uhr holt dazu den letzten Stand des
-     * Handys aus dem Data Layer, falls sie eine Änderung verpasst hat.
+     * Den Zwischenspeicher lesen (einmal beim Start, und neu, wenn das Gerät inzwischen in einer
+     * anderen Zeitzone ist); die Uhr holt dazu den letzten Stand des Handys aus dem Data Layer, falls
+     * sie eine Änderung verpasst hat.
      */
     suspend fun load() = withContext(Dispatchers.IO) {
-        lock.withLock { loadCache() }
+        lock.withLock { loadCache()?.let { publish(it) } }
         // Nur einmal je Prozess: load() rufen auch Komplikationen und Widget bei jedem Aktualisieren,
         // ein accept() stößt sie wieder an (29.11.2026 lief das als Schleife, bis Android keine
         // Verbindungen mehr zuließ).
@@ -111,10 +114,17 @@ class ClockRepository private constructor(context: Context) {
         }
     }
 
-    private fun loadCache() {
-        if (_state.value.data != null || !cache.exists()) return
-        val data = runCatching { DeviceDataParser.parse(cache.readText()) }.getOrNull() ?: return
+    /**
+     * Liest den Zwischenspeicher, wenn noch nichts da ist oder die Zeiten für eine andere Zeitzone
+     * gelten als die des Geräts (der Leser rechnet sie um). Gibt den Stand zurück, wenn sich dadurch
+     * Zeiten verschoben haben: Wecker der Fahrt, Komplikationen und Widget müssen dann neu.
+     */
+    private fun loadCache(): DeviceData? {
+        val before = _state.value.data
+        if (before != null && before.zone == ZoneId.systemDefault() || !cache.exists()) return null
+        val data = runCatching { DeviceDataParser.parse(cache.readText()) }.getOrNull() ?: return null
         _state.value = _state.value.copy(data = data, fetchedAt = prefs.getLong(FETCHED, 0))
+        return data.takeIf { before != null || it.rezoned }
     }
 
     /**
@@ -173,12 +183,18 @@ class ClockRepository private constructor(context: Context) {
         cache.writeText(json)
         prefs.edit().putLong(FETCHED, now).apply()
         _state.value = ClockState(data, now, Status.OK)
-        // Fahrten für das Live Update, dann was die App noch will (Uhr: Komplikationen neu). Ohne
-        // Live Update eine leere Liste: das nimmt ein schon gezeigtes zurück (Handy, Uhr neu gekoppelt).
-        TripLive.plan(app, if (config.liveTrips(app)) data.entries else emptyList())
-        config.onRefreshed(app, data)
+        publish(data)
         // Handy: derselbe Stand an die Uhr (Phase 3).
         if (config.sendToWatch) WatchLink.send(app, json, now)
+    }
+
+    /**
+     * Fahrten für das Live Update, dann was die App noch will (Uhr: Komplikationen neu). Ohne Live
+     * Update eine leere Liste: das nimmt ein schon gezeigtes zurück (Handy, Uhr neu gekoppelt).
+     */
+    private suspend fun publish(data: DeviceData) {
+        TripLive.plan(app, if (config.liveTrips(app)) data.entries else emptyList())
+        config.onRefreshed(app, data)
     }
 
     /**
@@ -240,7 +256,10 @@ class ClockRepository private constructor(context: Context) {
             if (config.phoneCalendar) CalendarChangeWorker.enqueue(context, ExistingWorkPolicy.KEEP)
         }
 
-        /** Handy: sofort neu lesen und an die Uhr geben (Bitte der Uhr, WatchLink.REFRESH). */
+        /**
+         * Sofort neu. Handy: lesen und an die Uhr geben (Bitte der Uhr, WatchLink.REFRESH); beide nach
+         * einem Wechsel der Zeitzone (ZoneChangeReceiver).
+         */
         fun refreshNow(context: Context, sync: Boolean) {
             val request = OneTimeWorkRequestBuilder<RefreshWorker>()
                 .setInputData(workDataOf(RefreshWorker.SYNC to sync))
@@ -294,5 +313,17 @@ class CalendarChangeWorker(context: Context, params: WorkerParameters) : Corouti
             val request = OneTimeWorkRequestBuilder<CalendarChangeWorker>().setConstraints(constraints).build()
             WorkManager.getInstance(context).enqueueUniqueWork(ClockRepository.CHANGE_WORK, policy, request)
         }
+    }
+}
+
+/**
+ * Das Gerät ist in einer anderen Zeitzone (beide Apps, Manifest): RefreshWorker rechnet den
+ * Zwischenspeicher um (ClockRepository.load()), das Handy liest danach neu und gibt den Stand an die
+ * Uhr. Android meldet den Wechsel nicht als Änderung des Kalenders (Emulator, 30.12.2026); ohne das
+ * hier standen alle Termine bis zum nächsten Abruf um den Zeitunterschied falsch.
+ */
+class ZoneChangeReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action == Intent.ACTION_TIMEZONE_CHANGED) ClockRepository.refreshNow(context, sync = false)
     }
 }

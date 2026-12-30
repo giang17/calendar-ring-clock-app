@@ -71,6 +71,15 @@
                 android:resource="@xml/clock_widget_info" />
         </receiver>
 
+        <!-- Andere Zeitzone (Reise): Termine umrechnen, am Handy neu lesen. -->
+        <receiver
+            android:name="org.lcarsng.clock.data.ZoneChangeReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
+
         <!-- Wecker der Fahrten (TripLive aus shared); ein Neustart löscht ihn, darum BOOT_COMPLETED. -->
         <receiver
             android:name="org.lcarsng.clock.trip.TripAlarmReceiver"

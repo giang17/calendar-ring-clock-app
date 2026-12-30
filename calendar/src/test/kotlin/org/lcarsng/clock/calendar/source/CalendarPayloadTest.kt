@@ -138,4 +138,43 @@ class CalendarPayloadTest {
         }
         assertEquals(listOf("Kaffee" to true, "Einladung" to false), got)
     }
+
+    private val london = ZoneId.of("Europe/London")
+
+    /** Fahrt mit der 66 am 30.11.2026 von 12:14 bis 12:50 Ortszeit Bonn. */
+    private val tram = RawEvent(
+        30, "personal", at("2026-11-30T12:14"), at("2026-11-30T12:50"), false, "Fahrt",
+        description = "STR 66\nNach Siegburg\nAb 12:14 Bonn Hbf\nAn 12:50 Siegburg/Bonn\n",
+    )
+
+    /** Etappen einer Fahrt als „Beginn–Ende“, gelesen auf einem Gerät in zone; leer = keine Fahrt. */
+    private fun legs(event: RawEvent, zone: ZoneId, calendarZone: String = ""): List<String> {
+        val json = CalendarPayload.build(listOf(SourceCalendar("personal", "Personal", "frame", timeZone = calendarZone)), listOf(event), zone, at("2026-11-30T08:00"))
+        val legs = json.getJSONArray("rows").getJSONArray(0).optJSONObject(7)?.getJSONArray("legs") ?: return emptyList()
+        return (0 until legs.length()).map { i -> legs.getJSONArray(i).let { hhmm(it.getLong(0)) + "–" + hhmm(it.getLong(1)) } }
+    }
+
+    private fun hhmm(wall: Long) = LocalDateTime.ofEpochSecond(wall, 0, ZoneOffset.UTC).toLocalTime().toString()
+
+    @Test
+    fun fahrtAufEinemGeraetInAndererZeitzone() {
+        // Das Handy ist in London, die Uhrzeiten im Text sind Ortszeit in Bonn (Termin oder Kalender).
+        assertEquals(listOf("12:14–12:50"), legs(tram, berlin))
+        assertEquals(listOf("11:14–11:50"), legs(tram.copy(timeZone = "Europe/Berlin"), london))
+        assertEquals(listOf("11:14–11:50"), legs(tram.copy(timeZone = "UTC"), london, calendarZone = "Europe/Berlin"))
+        // Kennt niemand die Zone der Fahrt, passen die Zeiten nicht: ein gewöhnlicher Termin.
+        assertEquals(emptyList<String>(), legs(tram, london))
+    }
+
+    @Test
+    fun utcIstKeineOrtszeitEinerFahrt() {
+        // Um eine Stunde verschoben, Termin aus einer .ics-Datei (UTC): 13:14 ist zufällig 12:14 UTC.
+        val moved = tram.copy(start = tram.start + 3_600, end = tram.end + 3_600, timeZone = "UTC")
+        assertEquals(emptyList<String>(), legs(moved, berlin, calendarZone = "Europe/Berlin"))
+    }
+
+    @Test
+    fun standNenntSeineZeitzone() {
+        assertEquals("Europe/Berlin", CalendarPayload.build(emptyList(), emptyList(), berlin, at("2026-11-29T13:30")).getString("zone"))
+    }
 }

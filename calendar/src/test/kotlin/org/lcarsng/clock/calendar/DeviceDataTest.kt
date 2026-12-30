@@ -1,9 +1,11 @@
 package org.lcarsng.clock.calendar
 
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.ZoneId
 import java.util.Locale
 
 /** Ein Stand im Format von /calendar/device/data (Haltestellen als Platzhalter). */
@@ -37,5 +39,45 @@ class DeviceDataTest {
         assertEquals("BUS 607 · 13:26", trip.steps[1].text)
         assertEquals(1795526400, data.now)
         assertEquals(1795522860, data.synced)
+    }
+
+    /** Derselbe Stand, geschrieben in Berlin, gelesen auf einem Gerät in zone. */
+    private fun read(zone: String, written: String = "Europe/Berlin") = DeviceDataParser.parse(
+        JSONObject(json).put("zone", written).toString(), Locale.ENGLISH, zone = ZoneId.of(zone),
+    )
+
+    @Test
+    fun andereZeitzoneDesGeraets() {
+        val home = read("Europe/Berlin")
+        val london = read("Europe/London")
+        assertFalse(home.rezoned)
+        assertTrue(london.rezoned)
+        assertEquals(ZoneId.of("Europe/London"), london.zone)
+        val (duty, trip, holiday) = london.entries
+        // Derselbe Augenblick, eine Stunde früher auf der Uhr; auch jede Etappe und ihr Text.
+        assertEquals(home.entries[0].start - 3_600, duty.start)
+        assertEquals(home.entries[0].end - 3_600, duty.end)
+        assertEquals(home.entries[1].segments.map { it.start - 3_600 to it.end - 3_600 }, trip.segments.map { it.start to it.end })
+        assertEquals("BUS 607 · 12:26", trip.steps[1].text)
+        assertEquals(home.now - 3_600, london.now)
+        // Ganztägiges und der geladene Zeitraum behalten ihr Datum.
+        assertEquals(home.entries[2].start to home.entries[2].end, holiday.start to holiday.end)
+        assertEquals(home.from to home.to, london.from to london.to)
+    }
+
+    @Test
+    fun andereZeitzoneMitAnderemDatum() {
+        // Dienst ab 23.11.2026 12:00 in Berlin: in Auckland (12 Stunden weiter, dort Sommerzeit) 0 Uhr am Tag danach.
+        val home = read("Europe/Berlin").entries[0]
+        assertEquals(home.start + 12 * 3_600, read("Pacific/Auckland").entries[0].start)
+    }
+
+    @Test
+    fun standOhneZeitzoneBleibt() {
+        // Eine ältere Handy-App nennt keine Zone, eine unbekannte zählt nicht.
+        val plain = DeviceDataParser.parse(json, Locale.ENGLISH, zone = ZoneId.of("Europe/London"))
+        assertFalse(plain.rezoned)
+        assertEquals(1795435200L, plain.entries[0].start)
+        assertEquals(1795435200L, read("Europe/London", written = "Nirgendwo/Stadt").entries[0].start)
     }
 }

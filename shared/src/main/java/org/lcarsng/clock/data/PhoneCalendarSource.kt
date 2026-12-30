@@ -139,6 +139,7 @@ object PhoneCalendarSource {
             CalendarContract.Instances.TITLE,
             CalendarContract.Instances.EVENT_LOCATION,
             CalendarContract.Instances.DESCRIPTION,
+            CalendarContract.Instances.EVENT_TIMEZONE,
         )
         val ids = keyOf.keys.joinToString(",")
         // Abgesagte nicht, wie die Google Calendar API für die Site (showDeleted = false).
@@ -164,6 +165,7 @@ object PhoneCalendarSource {
                     title = c.getString(5).orEmpty(),
                     location = c.getString(6).orEmpty(),
                     description = c.getString(7).orEmpty(),
+                    timeZone = c.getString(8).orEmpty(),
                 )
                 events += CalendarPayload.prepare(raw, byKey.getValue(key), zone)
             }

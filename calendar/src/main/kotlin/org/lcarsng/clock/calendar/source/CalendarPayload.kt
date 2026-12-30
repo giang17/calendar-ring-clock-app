@@ -5,6 +5,7 @@ import org.json.JSONObject
 import org.lcarsng.clock.calendar.Journey
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZoneOffset
@@ -40,6 +41,8 @@ data class RawEvent(
     val title: String,
     val location: String = "",
     val description: String = "",
+    /** Zeitzone des Termins (EVENT_TIMEZONE), leer = unbekannt; für die Uhrzeiten einer Fahrt. */
+    val timeZone: String = "",
 )
 
 /**
@@ -66,6 +69,13 @@ object CalendarPayload {
 
     /** Unix-Zeit als Wanduhrzeit (Sekunden, als UTC gelesen) der Zeitzone zone. */
     fun wall(time: Long, zone: ZoneId): Long = time + zone.rules.getOffset(Instant.ofEpochSecond(time)).totalSeconds
+
+    /** Eine Wanduhrzeit der Zone from als Wanduhrzeit der Zone to: derselbe Augenblick. */
+    fun rezone(wall: Long, from: ZoneId, to: ZoneId): Long =
+        wall(LocalDateTime.ofEpochSecond(wall, 0, ZoneOffset.UTC).atZone(from).toEpochSecond(), to)
+
+    /** Die Zeitzone zu einem Namen („Europe/Berlin“); null, wenn er leer oder unbekannt ist. */
+    fun zoneOf(name: String): ZoneId? = name.takeIf { it.isNotEmpty() }?.let { runCatching { ZoneId.of(it) }.getOrNull() }
 
     /** Gestern 0 Uhr bis Ende des DAYS_AHEAD. Tags nach heute, als Unix-Zeit, Ende ausschließlich. */
     fun deviceWindow(now: Long, zone: ZoneId): Pair<Long, Long> {
@@ -99,7 +109,7 @@ object CalendarPayload {
                 val ampm = m.groupValues[4].lowercase().replace(".", "")
                 if (ampm.isNotEmpty()) hour = hour % 12 + if (ampm == "pm") 12 else 0
                 if (hour < 24 && minute < 60) {
-                    val own = runCatching { ZoneId.of(calendar.timeZone.ifEmpty { "UTC" }) }.getOrDefault(ZoneOffset.UTC)
+                    val own = zoneOf(calendar.timeZone) ?: ZoneOffset.UTC
                     val date = Instant.ofEpochSecond(event.start).atZone(zone).toLocalDate()
                     val moment = date.atTime(LocalTime.of(hour, minute)).atZone(own).toEpochSecond()
                     return event.copy(start = moment, end = moment, allDay = false, title = m.groupValues[1].replace(CONNECTOR, ""))
@@ -112,7 +122,8 @@ object CalendarPayload {
     /**
      * Die Antwort wie /calendar/device/data: calendars [Name, Farbe, Schlüssel], rows je Termin
      * [ID, Kalender, Beginn, Ende, ganztägig, Titel, Ort] und bei einer Fahrt {legs, to} als achtes
-     * Feld, dazu now, from, to und synced — alle Zeiten als Wanduhrzeit von zone. events sind schon
+     * Feld, dazu now, from, to und synced — alle Zeiten als Wanduhrzeit von zone — und zone selbst
+     * (ihr Name), damit ein Gerät in einer anderen Zeitzone umrechnen kann. events sind schon
      * aufbereitet (prepare()); nur die, die das Fenster berühren, geordnet wie die Site (Beginn,
      * ganztägige zuerst, Titel). readTrip liest die Fahrt aus einer Beschreibung (für Tests ersetzbar).
      */
@@ -130,7 +141,10 @@ object CalendarPayload {
         events
             .filter { it.calendar in index && (window == null || (it.end > window.first && it.start < window.second)) }
             .sortedWith(compareBy<RawEvent> { it.start }.thenByDescending { it.allDay }.thenBy { it.title.lowercase() })
-            .forEach { e -> rows.put(row(e, index.getValue(e.calendar), zone, readTrip)) }
+            .forEach { e ->
+                val i = index.getValue(e.calendar)
+                rows.put(row(e, i, zone, listOf(e.timeZone, calendars[i].timeZone), readTrip))
+            }
         return JSONObject()
             .put("calendars", JSONArray(calendars.map { JSONArray(listOf(it.label, it.color, it.key)) }))
             .put("rows", rows)
@@ -142,15 +156,35 @@ object CalendarPayload {
                 }
             }
             .put("synced", if (synced > 0) wall(synced, zone) else 0)
+            .put("zone", zone.id)
     }
 
-    private fun row(e: RawEvent, calendar: Int, zone: ZoneId, readTrip: (String, Long, Long) -> Journey?): JSONArray {
+    /**
+     * Die Fahrt aus der Beschreibung eines Termins in Wanduhrzeit von zone, oder null. Die Uhrzeiten im
+     * Text sind Ortszeit; steht das Gerät in einer anderen Zeitzone als die Fahrt (Reise), passen sie
+     * dort nicht zum Termin. Darum der Reihe nach in der Zone des Geräts, dann in denen des Termins und
+     * seines Kalenders (others) lesen — welche stimmt, entscheidet TripParser (MAX_OFF). UTC zählt dabei
+     * nicht: so kommen Termine aus .ics-Dateien, Ortszeit einer Fahrt ist es nie.
+     *
+     * Beschreibungen kommen auch aus fremden Einladungen: Scheitert ein Leser an einer, bleibt sie ein
+     * gewöhnlicher Termin und hält die übrigen nicht auf (30.12.2026).
+     */
+    private fun trip(e: RawEvent, zone: ZoneId, others: List<String>, readTrip: (String, Long, Long) -> Journey?): Journey? {
+        if (e.description.isEmpty() || e.allDay) return null
+        val zones = (listOf(zone) + others.mapNotNull(::zoneOf).filter { !it.rules.isFixedOffset }).distinctBy { wall(e.start, it) }
+        for (z in zones) {
+            val trip = runCatching { readTrip(e.description, wall(e.start, z), wall(e.end, z)) }.getOrNull() ?: continue
+            if (z == zone) return trip
+            return trip.copy(legs = trip.legs.map { it.copy(start = rezone(it.start, z, zone), end = rezone(it.end, z, zone)) })
+        }
+        return null
+    }
+
+    private fun row(e: RawEvent, calendar: Int, zone: ZoneId, others: List<String>, readTrip: (String, Long, Long) -> Journey?): JSONArray {
         var start = wall(e.start, zone)
         var end = wall(e.end, zone)
         // Eine Fahrt: ihre Etappen als achtes Feld; Beginn und Ende umfassen die ganze Fahrt.
-        // Beschreibungen kommen auch aus fremden Einladungen: Scheitert ein Leser an einer, bleibt sie
-        // ein gewöhnlicher Termin und hält die übrigen nicht auf (30.12.2026).
-        val trip = if (e.description.isNotEmpty() && !e.allDay) runCatching { readTrip(e.description, start, end) }.getOrNull() else null
+        val trip = trip(e, zone, others, readTrip)
         if (trip != null) {
             val (s, t) = TripParser.span(trip, start, end)
             start = s
