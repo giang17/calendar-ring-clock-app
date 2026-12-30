@@ -6,5 +6,5 @@
 
 <!-- Device or emulator and Wear OS / Android version; what you checked. -->
 
-- [ ] `./gradlew :clockface:testDebugUnitTest :calendar:testDebugUnitTest assembleDebug` passes
+- [ ] `./gradlew :clockface:testDebugUnitTest :calendar:testDebugUnitTest :shared:testDebugUnitTest assembleDebug` passes
 - [ ] No real appointments, addresses or names in code, tests or screenshots

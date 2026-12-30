@@ -151,7 +151,7 @@ Or open the folder in Android Studio and build there. The APKs:
 | `app` | `app/build/outputs/apk/debug/app-debug.apk` | watch |
 | `watchface` | `watchface/build/outputs/apk/debug/watchface-debug.apk` | watch (optional) |
 
-Tests of the core modules: `./gradlew :clockface:testDebugUnitTest :calendar:testDebugUnitTest`.
+Tests of the core modules: `./gradlew :clockface:testDebugUnitTest :calendar:testDebugUnitTest :shared:testDebugUnitTest`.
 
 **Build the phone app and the watch app on the same machine** (or with the same signing key). Phone
 and watch only talk to each other through the Data Layer if both apps have the same package name and

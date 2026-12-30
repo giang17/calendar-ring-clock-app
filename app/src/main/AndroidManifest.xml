@@ -8,6 +8,8 @@
     <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Nach einem Neustart den Wecker der Fahrten neu stellen (TripAlarmReceiver). -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- Nur ohne Handy-App: der Auszug des Handy-Kalenders auf der Uhr (WatchCalendarSource, Plan
          Datenquelle Frage 4); gefragt wird erst dann, nicht beim ersten Start. -->
     <uses-permission android:name="android.permission.READ_CALENDAR" />
@@ -200,10 +202,14 @@
                 android:value="900" />
         </service>
 
-        <!-- Wecker der Fahrten (TripLive). -->
+        <!-- Wecker der Fahrten (TripLive); ein Neustart löscht ihn, darum BOOT_COMPLETED. -->
         <receiver
             android:name=".trip.TripAlarmReceiver"
-            android:exported="false" />
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
     </application>
 
 </manifest>

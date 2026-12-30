@@ -39,7 +39,8 @@ import java.io.File
  *
  * Ein einziger genauer Wecker (USE_EXACT_ALARM) springt von Ereignis zu Ereignis; plan()
  * speichert die Fahrten der nächsten 24 Stunden in filesDir/trips.json (nach jedem Abruf),
- * update() zeigt, vibriert und stellt den nächsten Wecker.
+ * update() zeigt, vibriert und stellt den nächsten Wecker. Android löscht Wecker beim Neustart;
+ * TripAlarmReceiver stellt ihn danach aus trips.json neu, auch ohne Verbindung zum Handy.
  */
 object TripLive {
 
@@ -80,14 +81,18 @@ object TripLive {
             vibrateIfDue(context, active, now)
             show(context, active, now)
         }
-        // Nächstes Ereignis: Beginn eines Live Updates, die Minute nach jedem Schritt (dann
-        // gilt der nächste, wie in der Uhr), jede Erinnerung, Ende.
-        val events = trips.flatMap { trip ->
-            listOf(trip.start - LEAD, trip.end + TAIL) + trip.steps.map { it.at - Math.floorMod(it.at, 60L) + 60 } +
-                trip.steps.filter { it.alert }.map { it.at - ALERT }
-        }.filter { it > now }
-        schedule(context, events.minOrNull())
+        schedule(context, nextEvent(trips, now))
     }
+
+    /**
+     * Nächstes Ereignis nach now, zu dem der Wecker klingeln muss: Beginn eines Live Updates, die
+     * Minute nach jedem Schritt (dann gilt der nächste, wie in der Uhr), jede Erinnerung, Ende; null,
+     * wenn nichts mehr kommt.
+     */
+    internal fun nextEvent(trips: List<Entry>, now: Long): Long? = trips.flatMap { trip ->
+        listOf(trip.start - LEAD, trip.end + TAIL) + trip.steps.map { it.at - Math.floorMod(it.at, 60L) + 60 } +
+            trip.steps.filter { it.alert }.map { it.at - ALERT }
+    }.filter { it > now }.minOrNull()
 
     private fun vibrateIfDue(context: Context, trip: Entry, now: Long) {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -205,7 +210,10 @@ object TripLive {
     }
 }
 
-/** Der Wecker der Fahrten: zeigt den Stand und stellt den nächsten. */
+/**
+ * Der Wecker der Fahrten: zeigt den Stand und stellt den nächsten. Läuft auch nach einem Neustart des
+ * Geräts (BOOT_COMPLETED im Manifest beider Apps), weil Android dabei alle Wecker löscht.
+ */
 class TripAlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         TripLive.update(context)

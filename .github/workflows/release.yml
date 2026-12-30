@@ -103,7 +103,7 @@ jobs:
           VERSION: ${{ inputs.version }}
           CODE: ${{ steps.ver.outputs.code }}
         run: |
-          ./gradlew :clockface:testDebugUnitTest :calendar:testDebugUnitTest assembleRelease \
+          ./gradlew :clockface:testDebugUnitTest :calendar:testDebugUnitTest :shared:testDebugUnitTest assembleRelease \
             -PversionCode="$CODE" -PversionName="$VERSION"
 
       - name: Collect APKs and checksums

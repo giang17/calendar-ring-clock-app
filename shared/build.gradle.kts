@@ -31,4 +31,10 @@ dependencies {
     implementation(libs.core.ktx)
     // Handy → Uhr über den Data Layer (WatchLink; Plan Datenquelle, Phase 3).
     api(libs.play.services.wearable)
+    testImplementation(libs.junit)
+}
+
+// ManifestTest liest die Manifeste der beiden Apps.
+tasks.withType<Test>().configureEach {
+    inputs.files("../app/src/main/AndroidManifest.xml", "../phone/src/main/AndroidManifest.xml")
 }

@@ -13,7 +13,7 @@ Contributions are welcome: bug reports, new trip sources, translations, fixes an
 Requirements and build steps are in the [README](README.md#build). Before opening a pull request, run
 
 ```bash
-./gradlew :clockface:testDebugUnitTest :calendar:testDebugUnitTest assembleDebug
+./gradlew :clockface:testDebugUnitTest :calendar:testDebugUnitTest :shared:testDebugUnitTest assembleDebug
 ```
 
 The same command runs automatically for every pull request.
