@@ -640,4 +640,36 @@ Ankunft bei Rathaus
     fun ohneBeschreibung() {
         assertEquals(null, TripParser.parse("  ", 0, 3_600))
     }
+
+    /** Eine Fahrt des DB Navigators von 12:14 bis 12:50 am 30.12.2026, Termin um by Minuten verschoben. */
+    private fun moved(by: Int, longer: Int = 0): Journey? {
+        val start = 1798632840L + by * 60
+        return TripParser.parse("STR 66\nNach Siegburg\nAb 12:14 Bonn Hbf\nAn 12:50 Siegburg/Bonn\n", start, start + (36 + longer) * 60)
+    }
+
+    @Test
+    fun verschobenerTerminIstKeineFahrtMehr() {
+        // Wie gespeichert, und mit Puffer davor und danach: die Zeiten passen.
+        assertEquals(1, moved(0)?.legs?.size)
+        assertEquals(1, moved(-60, longer = 120)?.legs?.size)
+        // Bis zu einer halben Stunde daneben kommt bei echten Einträgen vor (googleEnglischUhrzeit).
+        assertEquals(1, moved(30)?.legs?.size)
+        assertEquals(1, moved(-30)?.legs?.size)
+        // Auf eine andere Uhrzeit oder einen anderen Tag kopiert: die Beschreibung nennt die alten Zeiten.
+        // Bis 30.12.2026 reichte der Bogen dann von der alten bis zur neuen Zeit.
+        assertEquals(null, moved(31))
+        assertEquals(null, moved(-31))
+        assertEquals(null, moved(5 * 60))
+        assertEquals(null, moved(-3 * 60))
+        // Ein anderer Tag, dieselbe Uhrzeit: weiter eine Fahrt (der Text nennt hier kein Datum).
+        assertEquals(1, moved(24 * 60)?.legs?.size)
+    }
+
+    @Test
+    fun abfahrtVorMitternachtTerminDanach() {
+        // Termin ab 00:05, Text ab 23:55: bis 30.12.2026 Etappen erst am folgenden Abend.
+        val start = 1798588800L + 5 * 60
+        val text = "ab 23:55 A (Fußweg)\nan 00:10 B\nab 00:12 B (Linie: 66, Richtung: C)\nan 00:30 C\n» C"
+        assertEquals(null, TripParser.parse(text, start, start + 25 * 60))
+    }
 }

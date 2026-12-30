@@ -10,12 +10,21 @@ import org.lcarsng.clock.calendar.Leg
  * nach (vrs.de, VRS-App, Google Maps, DB Navigator) und prüft das Ergebnis.
  *
  * Die Etappen dürfen über den Termin hinausgehen (VRS-App: Fußwege vor der ersten Abfahrt und nach
- * der letzten Ankunft); wer die Fahrt zeigt, nimmt span() statt Beginn und Ende des Termins.
+ * der letzten Ankunft); wer die Fahrt zeigt, nimmt span() statt Beginn und Ende des Termins. Die
+ * Linien selbst müssen zum Termin passen (MAX_OFF): Wer eine Fahrt auf eine andere Uhrzeit kopiert
+ * oder verschiebt, behält in der Beschreibung die alten Zeiten; sie ist dann ein gewöhnlicher Termin.
  */
 object TripParser {
 
     /** Größter Abstand in Sekunden zum Termin, den die erste und letzte Etappe an ihn heranrücken. */
     private const val SNAP = 60
+
+    /**
+     * So weit (Sekunden) dürfen die Linien vor dem Termin beginnen bzw. nach ihm enden. Google Maps
+     * rechnet mit Linien im Takt: ein echter Eintrag vom 29.11.2026 beginnt 8 Minuten nach der ersten
+     * Abfahrt.
+     */
+    private const val MAX_OFF = 30 * 60
 
     private val READERS = listOf(VrsWebReader, VrsAppReader, GoogleMapsReader, DbNavigatorReader)
     private val BREAKS = Regex("<br\\s*/?>|</p>|</div>", RegexOption.IGNORE_CASE)
@@ -58,6 +67,7 @@ object TripParser {
     private fun finish(trip: RawTrip, start: Long, end: Long): Journey? {
         val legs = trip.legs.map { it.copy() }
         if (legs.isEmpty()) return null
+        if (!fits(legs, start, end)) return null
         val first = legs.first()
         val last = legs.last()
         if (kotlin.math.abs(first.start!! - start) < SNAP) first.start = start
@@ -72,5 +82,13 @@ object TripParser {
             out += Leg(s, e, leg.kind, leg.line, leg.direction, leg.from, leg.platform)
         }
         return Journey(out, trip.to)
+    }
+
+    /** Liegen die Linien (ohne Linien: die Fußwege) im Termin, bis auf MAX_OFF auf jeder Seite? */
+    private fun fits(legs: List<TripText.RawLeg>, start: Long, end: Long): Boolean {
+        val rides = legs.filter { it.kind == "ride" }.ifEmpty { legs }
+        val from = rides.first().start ?: return false
+        val to = rides.last().end ?: return false
+        return from >= start - MAX_OFF && to <= end + MAX_OFF
     }
 }
