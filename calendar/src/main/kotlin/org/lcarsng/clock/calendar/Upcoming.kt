@@ -1,5 +1,6 @@
 package org.lcarsng.clock.calendar
 
+import org.lcarsng.clock.face.Clock
 import org.lcarsng.clock.face.ClockGeometry
 import org.lcarsng.clock.face.Entry
 import org.lcarsng.clock.face.Step
@@ -9,10 +10,10 @@ import org.lcarsng.clock.face.Step
  * nur Kommendes, nichts Vergangenes; wie die Kachel der Herzfrequenz ein schneller Blick).
  *
  * current: was gerade läuft und dabei als Nächstes kommt — eine Fahrt mit ihrem nächsten Schritt
- * (ab STEP_LEAD vor Beginn, wie die Mitte der Uhr), sonst ein laufender Dienst mit seinem Ende;
- * null, wenn nichts davon läuft. next: die nächsten Termine mit Uhrzeit, die noch nicht begonnen
- * haben (ohne die Fahrt aus current), höchstens count. allDay: ganztägige Einträge, die heute oder
- * morgen gelten und noch nicht vorbei sind, höchstens allDayCount.
+ * (ab STEP_LEAD vor Beginn, bis die Minute der Ankunft vorbei ist, wie die Mitte der Uhr), sonst ein
+ * laufender Dienst mit seinem Ende; null, wenn nichts davon läuft. next: die nächsten Termine mit
+ * Uhrzeit, die noch nicht begonnen haben (ohne die Fahrt aus current), höchstens count. allDay:
+ * ganztägige Einträge, die heute oder morgen gelten und noch nicht vorbei sind, höchstens allDayCount.
  *
  * Alle Zeiten als Wanduhrzeit wie im Rest der App (Model.kt).
  */
@@ -43,11 +44,9 @@ data class Upcoming(
             allDayCount: Int = 2,
             lead: Long = ClockGeometry.STEP_LEAD,
         ): Upcoming {
-            val trip = entries
-                .filter { it.steps.isNotEmpty() && !it.allDay && now >= it.start - lead && now < it.end }
-                .minByOrNull { it.start }
+            val trip = Clock.stepping(entries, now, lead)
             val current: Current? = if (trip != null) {
-                Current.Trip(trip, trip.steps.sortedBy { it.at }.firstOrNull { it.at >= now })
+                Current.Trip(trip, Clock.stepAt(trip.steps, now))
             } else {
                 entries.indices
                     .filter { calendarOf.getOrNull(it) == DUTY && !entries[it].allDay && entries[it].start <= now && now < entries[it].end }

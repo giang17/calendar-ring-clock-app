@@ -24,6 +24,7 @@ class TripLiveTest {
                 t + 60, // nach der Abfahrt gilt der nächste Schritt
                 t + 20 * 60 - TripLive.ALERT, // Erinnerung ans Aussteigen
                 t + 21 * 60,
+                t + 25 * 60, // Ankunft: wartet schon eine Fahrt, gilt sie
                 t + 26 * 60,
                 t + 25 * 60 + TripLive.TAIL, // Live Update verschwindet
             ),

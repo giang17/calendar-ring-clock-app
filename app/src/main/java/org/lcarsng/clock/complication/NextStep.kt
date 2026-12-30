@@ -32,10 +32,9 @@ import java.util.Locale
  * der App (Clock.centre). Ohne Schritt liefert die eigene Datenquelle *All-day* (User 06.12.2026)
  * an derselben Stelle die ganztägigen Einträge von jetzt wie in der App: „● Titel“ je Zeile,
  * weitere als „+n“ an der zweiten; das Zifferblatt setzt sie linksbündig in seinen festen Farben,
- * der Punkt hat keine eigene. Damit der Kasten auf die Sekunde wechselt, ohne dass die Uhr zur
- * richtigen Zeit nachfragt, liefern beide eine Zeitleiste: für jeden Abschnitt der nächsten
- * 24 Stunden, was dann gilt; sonst nichts (der Kasten fehlt). Die Abschnitte rechnet StepTimeline
- * in clockface.
+ * der Punkt hat keine eigene. Damit der Kasten zur richtigen Zeit wechselt, ohne dass die Uhr dann
+ * nachfragt, liefern beide eine Zeitleiste: für jeden Abschnitt der nächsten 24 Stunden, was dann
+ * gilt; sonst nichts (der Kasten fehlt). Die Abschnitte rechnet StepTimeline in clockface.
  */
 object NextStep {
     /** Schritt zu einem Zeitpunkt wie in der App (Ansicht 24 h, laufender Tag). */

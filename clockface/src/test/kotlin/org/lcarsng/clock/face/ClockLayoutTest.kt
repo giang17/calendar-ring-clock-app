@@ -226,6 +226,34 @@ class ClockLayoutTest {
     }
 
     @Test
+    fun schrittGiltBisSeineMinuteVorbeiIst() {
+        val start = t("2026-11-24T13:14:37")
+        val end = t("2026-11-24T13:43")
+        val entry = Entry(
+            start, end,
+            steps = listOf(Step(start, "WALK 13:14"), Step(t("2026-11-24T13:26"), "BUS 607 · 13:26"), Step(end, "ARRIVAL 13:43")),
+        )
+        fun at(time: String) = Clock.centre(listOf(entry), t(time), ClockView.DAY, null, Locale.ENGLISH).step?.text
+        assertEquals("WALK 13:14", at("2026-11-24T13:14:59"))
+        assertEquals("BUS 607 · 13:26", at("2026-11-24T13:15:00"))
+        assertEquals("eine Sekunde nach der Abfahrt", "BUS 607 · 13:26", at("2026-11-24T13:26:01"))
+        assertEquals("BUS 607 · 13:26", at("2026-11-24T13:26:59"))
+        assertEquals("ARRIVAL 13:43", at("2026-11-24T13:27:00"))
+        assertEquals("auch die Ankunft gilt ihre Minute", "ARRIVAL 13:43", at("2026-11-24T13:43:59"))
+        assertNull(at("2026-11-24T13:44:00"))
+    }
+
+    @Test
+    fun anschlussGiltAbDerAnkunft() {
+        val change = t("2026-11-24T13:43")
+        val first = Entry(change - 600, change, steps = listOf(Step(change, "GET OFF 13:43")))
+        val second = Entry(change + 300, change + 900, steps = listOf(Step(change + 300, "BUS 640 · 13:48")))
+        fun at(now: Long) = Clock.centre(listOf(second, first), now, ClockView.DAY, null, Locale.ENGLISH).step?.text
+        assertEquals("GET OFF 13:43", at(change - 1))
+        assertEquals("wer schon da ist, braucht die nächste Fahrt", "BUS 640 · 13:48", at(change))
+    }
+
+    @Test
     fun ganztaegigesInDerMitte() {
         val day = t("2026-12-06T00:00")
         val b = Entry(day, day + 86_400, allDay = true, mark = "link", title = "Bank holiday")

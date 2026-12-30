@@ -24,8 +24,9 @@ object StepTimeline {
             }
             if (e.steps.isEmpty()) continue
             out += e.start - lead
-            out += e.end
-            e.steps.forEach { out += it.at + 1 } // ein Schritt gilt bis einschließlich at
+            out += e.end // ab hier gilt die nächste Fahrt, sonst noch die Ankunft
+            // Ein Schritt gilt, bis seine Minute vorbei ist (Clock.stepAt), ebenso die Ankunft.
+            (e.steps.map { it.at } + e.end).forEach { out += Clock.minute(it) + 60 }
         }
         var day = now - ClockGeometry.mod(now, 86_400) + 86_400
         while (day < now + HORIZON) { out += day; day += 86_400 }

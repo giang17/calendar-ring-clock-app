@@ -176,11 +176,32 @@ data class ClockLayout(
 
 object Clock {
 
+    /** Anfang der Minute, in der t liegt. */
+    fun minute(t: Long): Long = t - ClockGeometry.mod(t, 60)
+
+    /**
+     * Der Schritt, der zu now gilt: Jeder gilt, bis seine Minute vorbei ist („BUS 607 · 13:26“ bis
+     * 13:26:59), danach der nächste; null nach dem letzten. Diese Regel haben Mitte, Zifferblatt
+     * (StepTimeline), „Coming up“ und Live Update gemeinsam. Die Web-Uhr (clock.js) vergleicht
+     * sekundengenau, zeichnet eine offene Seite aber nur zur vollen Minute neu.
+     */
+    fun stepAt(steps: List<Step>, now: Long): Step? = steps.sortedBy { it.at }.firstOrNull { it.at >= minute(now) }
+
+    /**
+     * Der Eintrag mit Schritten, dessen Schritt zu now gilt: der früheste, der läuft oder in lead
+     * Sekunden beginnt, sonst der eben beendete, bis die Minute seines Endes vorbei ist (der letzte
+     * Schritt, die Ankunft) und mindestens tail Sekunden lang.
+     */
+    fun stepping(entries: List<Entry>, now: Long, lead: Long = ClockGeometry.STEP_LEAD, tail: Long = 0): Entry? {
+        val begun = entries.filter { it.steps.isNotEmpty() && !it.allDay && now >= it.start - lead }.sortedBy { it.start }
+        return begun.firstOrNull { now < it.end } ?: begun.firstOrNull { minute(now) <= it.end || now < it.end + tail }
+    }
+
     /**
      * Die Texte der Mitte: Wochentag und Tag („DO 26“), die Uhrzeit („19:40“); an einem
      * anderen Fenster statt der Uhrzeit Monat und Jahr bzw. die Stunden des Fensters;
-     * dazu der nächste Schritt des ersten Eintrags, der läuft oder in lead Sekunden beginnt, und
-     * am laufenden Tag die ganztägigen Einträge, die jetzt gelten (nach Beginn, dann Titel).
+     * dazu am laufenden Tag der Schritt, der gerade gilt (stepping, stepAt), und die ganztägigen
+     * Einträge, die jetzt gelten (nach Beginn, dann Titel).
      */
     fun centre(
         entries: List<Entry>,
@@ -199,17 +220,12 @@ object Clock {
             view != ClockView.DAY -> span(start, end)
             else -> monthYear(start, locale)
         }
-        var stepping: Entry? = null
-        if (today) {
-            stepping = entries
-                .filter { it.steps.isNotEmpty() && now >= it.start - lead && now < it.end }
-                .minByOrNull { it.start }
-        }
-        val step = stepping?.steps?.sortedBy { it.at }?.firstOrNull { it.at >= now }
+        val stepping = if (today) stepping(entries, now, lead) else null
+        val step = stepping?.let { stepAt(it.steps, now) }
         val allDay = if (!today) emptyList() else entries
             .filter { it.allDay && it.start <= now && now < it.end }
             .sortedWith(compareBy<Entry> { it.start }.thenBy { it.title })
-        return Centre(day, time, step, if (step != null) stepping!!.mark else "", today, allDay)
+        return Centre(day, time, step, if (step != null) stepping.mark else "", today, allDay)
     }
 
     /**

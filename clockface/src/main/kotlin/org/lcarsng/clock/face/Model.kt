@@ -14,8 +14,8 @@ package org.lcarsng.clock.face
 data class Segment(val start: Long, val end: Long, val dotted: Boolean)
 
 /**
- * Ein Schritt für die Mitte („Bus 607 · 13:26“), gültig ab at. alert: vorher erinnern
- * (die App vibriert kurz davor, etwa vor dem Aussteigen).
+ * Ein Schritt für die Mitte („Bus 607 · 13:26“), fällig um at; wie lange er gilt, sagt
+ * Clock.stepAt. alert: vorher erinnern (die App vibriert kurz davor, etwa vor dem Aussteigen).
  */
 data class Step(val at: Long, val text: String, val sub: String = "", val alert: Boolean = false)
 

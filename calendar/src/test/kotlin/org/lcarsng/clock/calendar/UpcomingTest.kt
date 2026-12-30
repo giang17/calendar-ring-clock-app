@@ -59,6 +59,10 @@ class UpcomingTest {
         // Während der Fahrt der nächste Schritt.
         val later = Upcoming.of(listOf(duty, trip), listOf("duty", "personal"), at(10, 20)).current as Upcoming.Current.Trip
         assertEquals("GET OFF 10:50", later.step!!.text)
+        // Eine Sekunde nach der Abfahrt gilt noch der Bus, eine Minute danach das Aussteigen.
+        fun stepAt(now: Long) = (Upcoming.of(listOf(duty, trip), listOf("duty", "personal"), now).current as Upcoming.Current.Trip).step?.text
+        assertEquals("BUS 607 · 10:05", stepAt(at(10, 5) + 1))
+        assertEquals("GET OFF 10:50", stepAt(at(10, 6)))
     }
 
     @Test

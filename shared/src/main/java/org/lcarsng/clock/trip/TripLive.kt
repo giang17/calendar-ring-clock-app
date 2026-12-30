@@ -75,12 +75,12 @@ object TripLive {
 
     /**
      * Welche Fahrt das Live Update zeigt: die früheste, die noch nicht angekommen ist (wie die Mitte
-     * der Uhr, Clock.centre), sonst die eben angekommene; null, wenn keine gilt.
+     * der Uhr, Clock.stepping), sonst die eben angekommene (TAIL); null, wenn keine gilt.
      */
-    internal fun shown(trips: List<Entry>, now: Long): Entry? {
-        val active = trips.filter { now >= it.start - LEAD && now < it.end + TAIL }
-        return active.firstOrNull { now < it.end } ?: active.firstOrNull()
-    }
+    internal fun shown(trips: List<Entry>, now: Long): Entry? = Clock.stepping(trips, now, LEAD, TAIL)
+
+    /** Welchen Schritt der Fahrt es zeigt: wie die Uhr (Clock.stepAt), nach dem letzten weiter diesen. */
+    internal fun step(trip: Entry, now: Long): Step = Clock.stepAt(trip.steps, now) ?: trip.steps.maxBy { it.at }
 
     /**
      * Die Erinnerungen ans Aussteigen, die jetzt fällig sind — aus allen Fahrten, auch wenn das Live
@@ -102,11 +102,11 @@ object TripLive {
 
     /**
      * Nächstes Ereignis nach now, zu dem der Wecker klingeln muss: Beginn eines Live Updates, die
-     * Minute nach jedem Schritt (dann gilt der nächste, wie in der Uhr), jede Erinnerung, Ende; null,
-     * wenn nichts mehr kommt.
+     * Minute nach jedem Schritt (dann gilt der nächste, wie in der Uhr), jede Erinnerung, die Ankunft
+     * (dann gilt eine Fahrt, die schon wartet) und das Ende; null, wenn nichts mehr kommt.
      */
     internal fun nextEvent(trips: List<Entry>, now: Long): Long? = trips.flatMap { trip ->
-        listOf(trip.start - LEAD, trip.end + TAIL) + trip.steps.map { it.at - Math.floorMod(it.at, 60L) + 60 } +
+        listOf(trip.start - LEAD, trip.end, trip.end + TAIL) + trip.steps.map { Clock.minute(it.at) + 60 } +
             trip.steps.filter { it.alert }.map { it.at - ALERT }
     }.filter { it > now }.minOrNull()
 
@@ -139,11 +139,7 @@ object TripLive {
                 enableVibration(false)
             },
         )
-        // Wie die Uhr (Clock.centre, Web-Uhr): ein Schritt gilt die ganze Minute, zu der er
-        // fällig ist („GET OFF 21:03“ bis 21:03:59), danach der nächste.
-        val steps = trip.steps.sortedBy { it.at }
-        val minute = now - Math.floorMod(now, 60L)
-        val step = steps.firstOrNull { it.at >= minute } ?: steps.last()
+        val step = step(trip, now)
         val total = (trip.end - trip.start).toInt().coerceAtLeast(1)
         val color = CalendarColors.marks[trip.mark]?.toInt() ?: Color.WHITE
         val style = NotificationCompat.ProgressStyle()
