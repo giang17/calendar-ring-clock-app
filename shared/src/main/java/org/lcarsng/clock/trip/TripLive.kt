@@ -38,7 +38,7 @@ import java.io.File
  * Punkte). ALERT vor einem Schritt mit alert (Aussteigen) vibriert das Gerät.
  *
  * Ein einziger genauer Wecker (USE_EXACT_ALARM) springt von Ereignis zu Ereignis; plan()
- * speichert die Fahrten der nächsten 24 Stunden in filesDir/trips.json (nach jedem Abruf),
+ * speichert alle kommenden Fahrten des Stands (bis 7 Tage) in filesDir/trips.json (nach jedem Abruf),
  * update() zeigt, vibriert und stellt den nächsten Wecker. Android löscht Wecker beim Neustart;
  * TripAlarmReceiver stellt ihn danach aus trips.json neu, auch ohne Verbindung zum Handy.
  */
@@ -58,29 +58,45 @@ object TripLive {
     private const val PREFS = "trip"
 
     /**
-     * Die Fahrten (Einträge mit Schritten) der nächsten 24 Stunden merken und anzeigen. demo:
-     * eine ausgedachte Fahrt (Debug-Build) in einer eigenen Datei, die der nächste Abruf nicht
-     * überschreibt.
+     * Die kommenden Fahrten (Einträge mit Schritten) merken und anzeigen — alle, nicht nur die der
+     * nächsten 24 Stunden: Ist das Handy länger weg, kommt kein neuer Stand, und spätere Fahrten
+     * hätten sonst keinen Wecker (bis 30.12.2026). demo: eine ausgedachte Fahrt (Debug-Build) in
+     * einer eigenen Datei, die der nächste Abruf nicht überschreibt.
      */
     fun plan(context: Context, entries: List<Entry>, now: Long = Wall.now(), demo: Boolean = false) {
-        val trips = entries.filter { it.steps.isNotEmpty() && it.end + TAIL > now && it.start - LEAD < now + 86_400 }
-            .sortedBy { it.start }
+        val trips = upcoming(entries, now)
         File(context.filesDir, if (demo) "trips-demo.json" else "trips.json").writeText(JSONArray(trips.map(::toJson)).toString())
         update(context)
     }
+
+    /** Die Fahrten, die laufen oder noch kommen, nach Beginn. */
+    internal fun upcoming(entries: List<Entry>, now: Long): List<Entry> =
+        entries.filter { it.steps.isNotEmpty() && it.end + TAIL > now }.sortedBy { it.start }
+
+    /**
+     * Welche Fahrt das Live Update zeigt: die früheste, die noch nicht angekommen ist (wie die Mitte
+     * der Uhr, Clock.centre), sonst die eben angekommene; null, wenn keine gilt.
+     */
+    internal fun shown(trips: List<Entry>, now: Long): Entry? {
+        val active = trips.filter { now >= it.start - LEAD && now < it.end + TAIL }
+        return active.firstOrNull { now < it.end } ?: active.firstOrNull()
+    }
+
+    /**
+     * Die Erinnerungen ans Aussteigen, die jetzt fällig sind — aus allen Fahrten, auch wenn das Live
+     * Update gerade eine andere zeigt (zwei Verbindungen gespeichert, Anschluss in einem eigenen Termin).
+     */
+    internal fun dueAlerts(trips: List<Entry>, now: Long): List<Pair<Entry, Step>> =
+        trips.flatMap { trip -> trip.steps.filter { it.alert && now >= it.at - ALERT && now < it.at + 60 }.map { trip to it } }
 
     /** Zeigen, was gerade gilt, vibrieren, wenn fällig, und den nächsten Wecker stellen. */
     fun update(context: Context) {
         val now = Wall.now()
         val trips = load(context)
         val manager = NotificationManagerCompat.from(context)
-        val active = trips.firstOrNull { now >= it.start - LEAD && now < it.end + TAIL }
-        if (active == null) {
-            manager.cancel(NOTIFICATION)
-        } else {
-            vibrateIfDue(context, active, now)
-            show(context, active, now)
-        }
+        vibrateIfDue(context, trips, now)
+        val active = shown(trips, now)
+        if (active == null) manager.cancel(NOTIFICATION) else show(context, active, now)
         schedule(context, nextEvent(trips, now))
     }
 
@@ -94,22 +110,20 @@ object TripLive {
             trip.steps.filter { it.alert }.map { it.at - ALERT }
     }.filter { it > now }.minOrNull()
 
-    private fun vibrateIfDue(context: Context, trip: Entry, now: Long) {
+    /** Je Aussteigen einmal vibrieren; sind mehrere zugleich neu fällig, genügt eine Vibration. */
+    private fun vibrateIfDue(context: Context, trips: List<Entry>, now: Long) {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val due = trip.steps.filter { it.alert && now >= it.at - ALERT && now < it.at + 60 }
-        due.forEach { step ->
-            val key = "alert:${trip.start}:${step.at}"
-            if (prefs.getBoolean(key, false)) return@forEach
-            prefs.edit().putBoolean(key, true).apply()
-            val vibrator = (context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as VibratorManager).defaultVibrator
-            // Als Wecker: im Hintergrund nimmt das System nur Vibrationen mit erklärtem Zweck an
-            // (sonst „ignored_background“, gemessen im Emulator 26.11.2026), und die
-            // Erinnerung ans Aussteigen soll auch bei „Bitte nicht stören“ kommen.
-            vibrator.vibrate(
-                VibrationEffect.createWaveform(longArrayOf(0, 400, 200, 400, 200, 700), -1),
-                VibrationAttributes.createForUsage(VibrationAttributes.USAGE_ALARM),
-            )
-        }
+        val fresh = dueAlerts(trips, now).map { (trip, step) -> "alert:${trip.start}:${step.at}" }.filter { !prefs.getBoolean(it, false) }
+        if (fresh.isEmpty()) return
+        prefs.edit().apply { fresh.forEach { putBoolean(it, true) } }.apply()
+        val vibrator = (context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as VibratorManager).defaultVibrator
+        // Als Wecker: im Hintergrund nimmt das System nur Vibrationen mit erklärtem Zweck an
+        // (sonst „ignored_background“, gemessen im Emulator 26.11.2026), und die
+        // Erinnerung ans Aussteigen soll auch bei „Bitte nicht stören“ kommen.
+        vibrator.vibrate(
+            VibrationEffect.createWaveform(longArrayOf(0, 400, 200, 400, 200, 700), -1),
+            VibrationAttributes.createForUsage(VibrationAttributes.USAGE_ALARM),
+        )
     }
 
     private fun show(context: Context, trip: Entry, now: Long) {
