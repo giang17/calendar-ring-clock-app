@@ -65,6 +65,10 @@
                     android:host="*"
                     android:pathPrefix="/calendar/data"
                     android:scheme="wear" />
+                <data
+                    android:host="*"
+                    android:pathPrefix="/calendar/blocked"
+                    android:scheme="wear" />
             </intent-filter>
         </service>
 

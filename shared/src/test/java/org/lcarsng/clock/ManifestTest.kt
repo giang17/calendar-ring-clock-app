@@ -3,6 +3,7 @@ package org.lcarsng.clock
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.lcarsng.clock.data.WatchLink
 import org.w3c.dom.Element
 import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
@@ -36,6 +37,12 @@ class ManifestTest {
     fun meldungBeiAndererZeitzone() = manifests.forEach { (app, manifest) ->
         val receiver = manifest.all("receiver").single { it.name().endsWith(".ZoneChangeReceiver") }
         assertTrue(app, receiver.all("action").any { it.name() == "android.intent.action.TIMEZONE_CHANGED" })
+    }
+
+    @Test
+    fun uhrHoertAlleMeldungenDesHandys() {
+        val service = manifests.getValue("app").all("service").single { it.name().endsWith(".WatchLinkService") }
+        assertEquals(setOf(WatchLink.DATA, WatchLink.BLOCKED), service.all("data").map { it.getAttribute("android:pathPrefix") }.toSet())
     }
 
     @Test

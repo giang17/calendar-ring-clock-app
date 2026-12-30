@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -38,12 +39,25 @@ import java.util.concurrent.TimeUnit
 /** Wie es um die Daten steht. */
 /**
  * Wie es um die Daten steht. NO_PHONE_APP: Uhr ohne Handy-App, Termine aus dem Auszug der Uhr
- * (WatchCalendarSource) mit Hinweis auf die App (Plan Datenquelle, Frage 4).
+ * (WatchCalendarSource) mit Hinweis auf die App (Plan Datenquelle, Frage 4). OPEN_PHONE_APP: Uhr, die
+ * Handy-App ist da, liefert aber nichts, bis man sie öffnet — ihr fehlt das Recht am Kalender, oder sie
+ * wurde nach der Installation noch nie geöffnet.
  */
-enum class Status { OK, LOADING, SYNCING, OFFLINE, NO_PERMISSION, NO_CALENDARS, NO_PHONE_APP }
+enum class Status { OK, LOADING, SYNCING, OFFLINE, NO_PERMISSION, NO_CALENDARS, NO_PHONE_APP, OPEN_PHONE_APP }
 
-/** Die zuletzt geholten Termine, wann sie geholt wurden (Unix-Sekunden) und der Stand. */
-data class ClockState(val data: DeviceData?, val fetchedAt: Long, val status: Status)
+/**
+ * Die zuletzt geholten Termine, wann sie geholt wurden (Unix-Sekunden) und der Stand. blockedAt (Uhr):
+ * wann das Handy zuletzt gemeldet hat, dass es den Kalender nicht lesen darf, 0 = seither ein Stand.
+ */
+data class ClockState(val data: DeviceData?, val fetchedAt: Long, val status: Status, val blockedAt: Long = 0)
+
+/**
+ * Uhr: was gilt, wenn auf eine Bitte ans Handy keine Antwort kam. reached: die Bitte ging an ein Handy
+ * mit der App. Kam von ihm noch nie ein Stand, hilft nur, die Handy-App zu öffnen; sonst ist es gerade
+ * nicht erreichbar oder beschäftigt.
+ */
+internal fun unanswered(state: ClockState, reached: Boolean): Status =
+    if (reached && state.data == null) Status.OPEN_PHONE_APP else Status.OFFLINE
 
 /**
  * Die Termine beider Apps (Plan …-handykalender.md). Das Handy (phoneCalendar) liest den Kalender
@@ -99,6 +113,7 @@ class ClockRepository private constructor(context: Context) {
             // Noch nie ein Stand vom Handy (frisch installiert): darum bitten, die Antwort kommt
             // über WatchLinkService.
             else if (prefs.getLong(FETCHED, 0) == 0L) WatchLink.requestRefresh(app, sync = false)
+            WatchLink.latestBlocked(app)?.let { blocked(it) }
         }
     }
 
@@ -112,6 +127,16 @@ class ClockRepository private constructor(context: Context) {
             // Derselbe oder ein älterer Stand ändert nichts (kein neues Speichern, keine Komplikationen).
             if (fetchedAt <= prefs.getLong(FETCHED, 0)) return@withLock
             store(json, data, fetchedAt)
+        }
+    }
+
+    /**
+     * Uhr: das Handy darf den Kalender nicht lesen (WatchLinkService, load()). Die Termine bleiben, wie
+     * sie sind; zählt nur, wenn seither kein Stand kam.
+     */
+    suspend fun blocked(at: Long) = withContext(Dispatchers.IO) {
+        lock.withLock {
+            if (at > prefs.getLong(FETCHED, 0)) _state.update { it.copy(status = Status.OPEN_PHONE_APP, blockedAt = at) }
         }
     }
 
@@ -141,11 +166,13 @@ class ClockRepository private constructor(context: Context) {
     /**
      * Uhr: das Handy um einen neuen Stand bitten und auf ihn warten. Ohne sync nur, wenn der Stand
      * älter als ASK_AFTER ist (das Handy schickt Änderungen von selbst); mit sync (langes Drücken)
-     * immer, solange steht SYNCING da. Antwortet das Handy nicht, OFFLINE mit dem letzten Stand.
+     * immer, solange steht SYNCING da. Eine Antwort ist auch, dass es den Kalender nicht lesen darf
+     * (blocked()). Antwortet das Handy nicht, OFFLINE mit dem letzten Stand (unanswered()).
      */
     private suspend fun askPhone(force: Boolean, sync: Boolean): Status {
         val now = System.currentTimeMillis() / 1000
         val before = _state.value.fetchedAt
+        val blockedBefore = _state.value.blockedAt
         if (!sync && now - before < ASK_AFTER) return _state.value.status
         if (!force && !sync && now - prefs.getLong(TRIED, 0) < 60) return _state.value.status
         prefs.edit().putLong(TRIED, now).apply()
@@ -154,9 +181,10 @@ class ClockRepository private constructor(context: Context) {
         // Kein gekoppeltes Gerät hat die Handy-App: der Auszug der Uhr mit Hinweis (Frage 4). Ist
         // die App da, das Handy aber gerade nicht erreichbar, bleibt der letzte Stand (OFFLINE).
         if (!sent && WatchLink.phoneAppKnown(app) == false) return lock.withLock { readWatch() }
-        val arrived = sent &&
-            withTimeoutOrNull(if (sync) 60_000L else 20_000L) { state.first { it.fetchedAt > before } } != null
-        if (!arrived) _state.value = _state.value.copy(status = Status.OFFLINE)
+        val answered = sent && withTimeoutOrNull(if (sync) 60_000L else 20_000L) {
+            state.first { it.fetchedAt > before || it.blockedAt > blockedBefore }
+        } != null
+        if (!answered) _state.update { it.copy(status = unanswered(it, reached = sent)) }
         return _state.value.status
     }
 
@@ -207,6 +235,7 @@ class ClockRepository private constructor(context: Context) {
     private suspend fun readPhone(sync: Boolean): Status {
         if (!PhoneCalendarSource.permitted(app)) {
             _state.value = _state.value.copy(status = Status.NO_PERMISSION)
+            tellBlocked()
             return Status.NO_PERMISSION
         }
         val status = runCatching {
@@ -226,7 +255,13 @@ class ClockRepository private constructor(context: Context) {
             if (it is SecurityException) Status.NO_PERMISSION else Status.OFFLINE
         }
         _state.value = _state.value.copy(status = status)
+        if (status == Status.NO_PERMISSION) tellBlocked()
         return status
+    }
+
+    /** Handy: der Uhr sagen, dass es den Kalender nicht lesen darf; sonst hielte sie es für nicht erreichbar. */
+    private suspend fun tellBlocked() {
+        if (config.sendToWatch) WatchLink.sendBlocked(app, System.currentTimeMillis() / 1000)
     }
 
     companion object {
