@@ -67,6 +67,7 @@ import org.lcarsng.clock.face.SpiralFace
 import org.lcarsng.clock.face.SpiralZoom
 import org.lcarsng.clock.presentation.theme.CalendarRingClockTheme
 import org.lcarsng.clock.presentation.theme.WatchColors
+import org.lcarsng.clock.trip.StepAlarm
 import org.lcarsng.clock.trip.TripLive
 
 /**
@@ -165,6 +166,7 @@ class MainActivity : ComponentActivity() {
             DemoExtra.calendarOf = listOfNotNull(demo, probe).map { "" } + showcaseLive?.second.orEmpty()
             showcaseLive?.let { TripLive.plan(this, it.first, demo = true) }
             Complications.requestUpdates(this)
+            lifecycleScope.launch { StepAlarm.plan(applicationContext) }
         }
         // Nur im Debug-Build: den Rückfall ohne Handy-App erzwingen (Auszug der Uhr mit Hinweis), um
         // ihn auf einer Uhr mit Handy-App zu prüfen; der nächste Stand vom Handy löst ihn wieder ab.

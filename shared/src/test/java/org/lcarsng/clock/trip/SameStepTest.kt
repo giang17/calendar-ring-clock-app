@@ -25,11 +25,14 @@ class SameStepTest {
         val seen = mutableListOf<String?>()
         // Das Live Update zeichnet nur, wenn sein Wecker klingelt; dazwischen steht der letzte Stand.
         var drawn = from
+        // Ebenso die Widgets; ihr Wecker (StepAlarm) klingelt eine Sekunde nach dem Wechsel.
+        var widget = from
         for (now in from until until) {
             if (TripLive.nextEvent(entries, drawn) == now) drawn = now
+            if (StepTimeline.nextChange(entries, widget) == now) widget = now
             val text = centre(entries, now)?.text
             assertEquals("Zifferblatt ${Clock.hhmm(now)} + ${now % 60} s", text, spans.single { now in it.from until it.until }.step?.text)
-            assertEquals("Coming up ${Clock.hhmm(now)} + ${now % 60} s", text, (Upcoming.of(entries, entries.map { "" }, now).current as? Upcoming.Current.Trip)?.step?.text)
+            assertEquals("Coming up ${Clock.hhmm(now)} + ${now % 60} s", text, (Upcoming.of(entries, entries.map { "" }, widget).current as? Upcoming.Current.Trip)?.step?.text)
             assertEquals("Live Update ${Clock.hhmm(now)} + ${now % 60} s", text, TripLive.shown(entries, drawn)?.let { TripLive.step(it, drawn) }?.text)
             if (seen.isEmpty() || seen.last() != text) seen += text
         }

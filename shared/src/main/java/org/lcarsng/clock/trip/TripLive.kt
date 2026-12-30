@@ -245,11 +245,13 @@ object TripLive {
 }
 
 /**
- * Der Wecker der Fahrten: zeigt den Stand und stellt den nächsten. Läuft auch nach einem Neustart des
- * Geräts (BOOT_COMPLETED im Manifest beider Apps), weil Android dabei alle Wecker löscht.
+ * Die Wecker der Fahrten (TripLive, StepAlarm): zeigt den Stand und stellt den nächsten. Läuft auch
+ * nach einem Neustart des Geräts (BOOT_COMPLETED im Manifest beider Apps), weil Android dabei alle
+ * Wecker löscht.
  */
 class TripAlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        TripLive.update(context)
+        if (intent.action != StepAlarm.ACTION) TripLive.update(context)
+        if (intent.action != null) StepAlarm.run(context.applicationContext, goAsync())
     }
 }

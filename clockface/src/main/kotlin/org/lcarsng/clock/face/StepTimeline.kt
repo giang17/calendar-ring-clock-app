@@ -12,9 +12,27 @@ object StepTimeline {
     /** Von from bis until (ausschließlich) gilt step; null: der Kasten fehlt. */
     data class Span(val from: Long, val until: Long, val step: Step?)
 
+    /** Zeitpunkte, an denen sich der Schritt eines Eintrags ändern kann; ohne Schritte keine. */
+    private fun points(e: Entry): List<Long> {
+        if (e.allDay || e.steps.isEmpty()) return emptyList()
+        // Ab dem Ende gilt die nächste Fahrt, sonst noch die Ankunft. Ein Schritt gilt, bis seine
+        // Minute vorbei ist (Clock.stepAt), ebenso die Ankunft.
+        return listOf(e.start - ClockGeometry.STEP_LEAD, e.end) + (e.steps.map { it.at } + e.end).map { Clock.minute(it) + 60 }
+    }
+
+    /**
+     * Wann nach now zum ersten Mal eine andere Fahrt oder ein anderer Schritt gilt als jetzt (oder
+     * keiner mehr); null, wenn nichts mehr kommt. Für Widgets, die keine Zeitleiste kennen: Sie
+     * werden dann neu gezeichnet (StepAlarm in shared).
+     */
+    fun nextChange(entries: List<Entry>, now: Long): Long? {
+        fun shown(t: Long) = Clock.stepping(entries, t)?.let { it to Clock.stepAt(it.steps, t) }
+        val current = shown(now)
+        return entries.flatMap(::points).filter { it > now }.distinct().sorted().firstOrNull { shown(it) != current }
+    }
+
     /** Zeitpunkte, an denen sich der Schritt ändern kann (sortiert, ab now, vor now + HORIZON). */
     fun changes(entries: List<Entry>, now: Long): List<Long> {
-        val lead = ClockGeometry.STEP_LEAD
         val out = sortedSetOf(now)
         for (e in entries) {
             if (e.allDay) {
@@ -22,11 +40,7 @@ object StepTimeline {
                 out += e.end
                 continue
             }
-            if (e.steps.isEmpty()) continue
-            out += e.start - lead
-            out += e.end // ab hier gilt die nächste Fahrt, sonst noch die Ankunft
-            // Ein Schritt gilt, bis seine Minute vorbei ist (Clock.stepAt), ebenso die Ankunft.
-            (e.steps.map { it.at } + e.end).forEach { out += Clock.minute(it) + 60 }
+            out += points(e)
         }
         var day = now - ClockGeometry.mod(now, 86_400) + 86_400
         while (day < now + HORIZON) { out += day; day += 86_400 }

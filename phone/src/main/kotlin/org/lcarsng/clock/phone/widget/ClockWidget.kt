@@ -79,8 +79,8 @@ import kotlin.math.min
  * groß die Uhr oben und vier Termine darunter. Tippen öffnet die App.
  *
  * Die Uhr ist ein Bild aus dem Kern (ClockImage), ohne die Uhrzeit der Mitte: das Bild entsteht nur
- * nach jedem Abruf und alle 15 Minuten neu (WidgetWorker), eine Uhrzeit darin wäre bis dahin
- * falsch; die Liste nennt nur feste Zeiten.
+ * nach jedem Abruf, alle 15 Minuten und beim Wechsel des Schritts einer Fahrt (StepAlarm) neu
+ * (WidgetWorker), eine Uhrzeit darin wäre bis dahin falsch; die Liste nennt nur feste Zeiten.
  */
 class ClockWidget : GlanceAppWidget() {
 
@@ -142,7 +142,7 @@ class ClockWidget : GlanceAppWidget() {
             requestUpdate(context)
         }
 
-        /** Alle Widgets neu zeichnen (nach einem Abruf, PhoneApplication.onRefreshed). */
+        /** Alle Widgets neu zeichnen (nach einem Abruf und beim Wechsel des Schritts, PhoneApplication). */
         fun requestUpdate(context: Context) {
             WorkManager.getInstance(context).enqueueUniqueWork(
                 WidgetWorker.NOW, ExistingWorkPolicy.REPLACE, OneTimeWorkRequestBuilder<WidgetWorker>().build(),
@@ -292,7 +292,7 @@ class ClockWidgetReceiver : GlanceAppWidgetReceiver() {
     }
 }
 
-/** Zeichnet alle Widgets neu (alle 15 Minuten und nach jedem Abruf). */
+/** Zeichnet alle Widgets neu (alle 15 Minuten, nach jedem Abruf und beim Wechsel des Schritts). */
 class WidgetWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         ClockWidget.redraw(applicationContext)

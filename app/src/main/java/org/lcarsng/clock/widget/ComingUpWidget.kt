@@ -46,6 +46,7 @@ import androidx.glance.wear.WearWidgetDocument
 import androidx.glance.wear.color
 import androidx.glance.wear.core.WearWidgetParams
 import androidx.glance.wear.core.ContainerInfo
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -82,7 +83,7 @@ import org.lcarsng.clock.presentation.theme.WatchColors
  *
  * „in 25 min“ und „5 h 20 left“ rechnet die Uhr selbst weiter (RemoteTimeVariables.epochSecond,
  * minutesUntil). Neu gezeichnet wird nach jedem Abruf (Complications.requestUpdates, etwa alle
- * 30 Minuten).
+ * 30 Minuten) und wenn der Schritt einer Fahrt wechselt (StepAlarm).
  */
 class ComingUpWidget : GlanceWearWidget() {
 
@@ -109,15 +110,20 @@ class ComingUpWidget : GlanceWearWidget() {
         private const val TAG = "ComingUpWidget"
         private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
-        /** Nach einem Abruf neu zeichnen lassen; Fehler nur ins Log (Alpha). */
+        /** Nach einem Abruf neu zeichnen lassen, ohne zu warten. */
         fun requestUpdate(context: Context) {
             val app = context.applicationContext
-            scope.launch {
-                try {
-                    ComingUpWidget().triggerUpdateAll(app)
-                } catch (e: Exception) {
-                    Log.w(TAG, "triggerUpdateAll", e)
-                }
+            scope.launch { update(app) }
+        }
+
+        /** Neu zeichnen, auch wenn der Schritt einer Fahrt wechselt (StepAlarm); Fehler nur ins Log (Alpha). */
+        suspend fun update(context: Context) {
+            try {
+                ComingUpWidget().triggerUpdateAll(context)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "triggerUpdateAll", e)
             }
         }
     }

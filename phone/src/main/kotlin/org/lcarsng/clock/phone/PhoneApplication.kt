@@ -46,6 +46,8 @@ class PhoneApplication : Application(), ClockHost {
             liveTrips = ::liveTrips,
             // Widget am Startbildschirm (#3) mit jedem neuen Stand neu.
             onRefreshed = { context, _ -> ClockWidget.requestUpdate(context) },
+            // Auch ohne Live Update (mit gekoppelter Uhr) den richtigen Schritt in der Mitte.
+            onStep = { context -> ClockWidget.requestUpdate(context) },
             phoneCalendar = true,
             // Jeden Stand an die Uhr (Plan Datenquelle, Phase 3).
             sendToWatch = true,

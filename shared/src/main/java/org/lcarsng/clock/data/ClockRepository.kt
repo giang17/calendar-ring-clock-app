@@ -28,6 +28,7 @@ import org.lcarsng.clock.calendar.DeviceData
 import org.lcarsng.clock.calendar.DeviceDataParser
 import org.lcarsng.clock.calendar.source.CalendarPayload
 import org.lcarsng.clock.calendar.source.PhoneCalendars
+import org.lcarsng.clock.trip.StepAlarm
 import org.lcarsng.clock.trip.TripLive
 import java.io.File
 import java.time.Duration
@@ -189,11 +190,12 @@ class ClockRepository private constructor(context: Context) {
     }
 
     /**
-     * Fahrten für das Live Update, dann was die App noch will (Uhr: Komplikationen neu). Ohne Live
+     * Fahrten für das Live Update und den Wecker der Widgets, dann was die App noch will (Uhr: Komplikationen neu). Ohne Live
      * Update eine leere Liste: das nimmt ein schon gezeigtes zurück (Handy, Uhr neu gekoppelt).
      */
     private suspend fun publish(data: DeviceData) {
         TripLive.plan(app, if (config.liveTrips(app)) data.entries else emptyList())
+        StepAlarm.plan(app, data.entries)
         config.onRefreshed(app, data)
     }
 
