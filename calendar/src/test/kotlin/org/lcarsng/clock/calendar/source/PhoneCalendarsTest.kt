@@ -143,7 +143,7 @@ class PhoneCalendarsTest {
             RawEvent(2, keys.getValue(7), at("2026-11-29T16:00"), at("2026-11-29T17:00"), false, "Tea"),
         )
         val json = CalendarPayload.build(PhoneCalendars.sourceCalendars(devices, choices), events, berlin, at("2026-11-29T12:00")).toString()
-        val data = DeviceDataParser.parse(json, Locale.ENGLISH)
+        val data = DeviceDataParser.parse(json, Locale.ENGLISH, zone = berlin)
         assertEquals(listOf("duty", "cal7"), data.calendarOf)
         assertEquals(listOf("accent", "frame"), data.entries.map { it.mark })
     }

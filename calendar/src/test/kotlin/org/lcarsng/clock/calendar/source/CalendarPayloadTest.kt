@@ -101,7 +101,7 @@ class CalendarPayloadTest {
         assertEquals(listOf(11L, 10L, 14L), (0 until rows.length()).map { rows.getJSONArray(it).getLong(0) })
 
         // Der Rest der App liest es wie die Antwort der Site.
-        val data = DeviceDataParser.parse(json.toString(), Locale.GERMAN)
+        val data = DeviceDataParser.parse(json.toString(), Locale.GERMAN, zone = berlin)
         assertEquals(listOf("duty", "personal", "personal"), data.calendarOf)
         assertEquals("Early shift", data.entries[0].title)
         assertEquals("Kaffee · Café", data.entries[1].title)
