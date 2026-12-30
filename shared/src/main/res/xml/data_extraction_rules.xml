@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Nichts sichern und nichts auf ein neues Gerät übertragen (beide Apps, 30.12.2026):
+    phone-data.json und trips.json enthalten Termine, und die Einstellungen je Kalender hängen an
+    Kennungen, die Android auf jedem Gerät neu vergibt (CalendarContract.Calendars._ID); übertragen
+    träfen Farbe, Dienst und an/aus dort andere Kalender. allowBackup="false" allein genügt nicht: die
+    Übertragung von Gerät zu Gerät läuft bei manchen Herstellern trotzdem.
+-->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="root" path="." />
+        <exclude domain="file" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="external" path="." />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="root" path="." />
+        <exclude domain="file" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="external" path="." />
+    </device-transfer>
+</data-extraction-rules>

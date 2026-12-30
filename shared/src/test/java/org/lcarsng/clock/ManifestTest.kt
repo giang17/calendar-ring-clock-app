@@ -1,5 +1,6 @@
 package org.lcarsng.clock
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.w3c.dom.Element
@@ -8,7 +9,8 @@ import javax.xml.parsers.DocumentBuilderFactory
 
 /**
  * Was in den Manifesten beider Apps stehen muss, damit shared dort funktioniert. Fehlt es, merkt man es
- * erst am Gerät: nach einem Neustart (kein Wecker der Fahrt).
+ * erst am Gerät: nach einem Neustart (kein Wecker der Fahrt) bzw. auf einem neuen Handy (Einstellungen
+ * beim falschen Kalender).
  */
 class ManifestTest {
 
@@ -28,5 +30,19 @@ class ManifestTest {
         val receiver = manifest.all("receiver").single { it.name().endsWith(".TripAlarmReceiver") }
         assertTrue(app, receiver.all("action").any { it.name() == "android.intent.action.BOOT_COMPLETED" })
         assertTrue(app, manifest.all("uses-permission").any { it.name() == "android.permission.RECEIVE_BOOT_COMPLETED" })
+    }
+
+    @Test
+    fun nichtsInsBackup() {
+        manifests.forEach { (app, manifest) ->
+            val application = manifest.all("application").single()
+            assertEquals(app, "false", application.getAttribute("android:allowBackup"))
+            assertEquals(app, "@xml/data_extraction_rules", application.getAttribute("android:dataExtractionRules"))
+        }
+        val rules = xml("src/main/res/xml/data_extraction_rules.xml")
+        listOf("cloud-backup", "device-transfer").forEach { section ->
+            val excluded = rules.all(section).single().all("exclude").filter { it.getAttribute("path") == "." }.map { it.getAttribute("domain") }
+            assertEquals(section, setOf("root", "file", "database", "sharedpref", "external"), excluded.toSet())
+        }
     }
 }

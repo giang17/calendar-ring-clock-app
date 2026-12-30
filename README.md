@@ -105,6 +105,9 @@ phone app, the watch reads the calendar extract of the watch itself (about 24 ho
 nothing in your calendars, except when you tap "SYNC" to turn on syncing for a calendar that Android does
 not sync yet.
 
+Appointments and settings are left out of Android's backup and are not copied to a new device. On a new
+phone you choose the calendars again.
+
 ## Requirements
 
 - Phone with **Android 16** or later and Google Play services.
