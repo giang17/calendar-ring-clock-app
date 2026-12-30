@@ -34,8 +34,8 @@ import java.io.File
  * Activities, dieselbe API wie am Handy): ab LEAD vor der Abfahrt bis kurz nach der Ankunft
  * ein laufender, hervorgehobener Hinweis mit dem nächsten Schritt („BUS 607 · 13:26“, dann
  * „GET OFF 13:42“), der Zeit des nächsten Schritts als kurzem Text und den Etappen als
- * Fortschrittsbalken (Fußwege grau, Fahrten in der Farbe des Kalenders, Haltestellen als
- * Punkte). ALERT vor einem Schritt mit alert (Aussteigen) vibriert das Gerät.
+ * Fortschrittsbalken (Fußwege und Wartezeiten grau, Fahrten in der Farbe des Kalenders,
+ * Haltestellen als Punkte). ALERT vor einem Schritt mit alert (Aussteigen) vibriert das Gerät.
  *
  * Ein einziger genauer Wecker (USE_EXACT_ALARM) springt von Ereignis zu Ereignis; plan()
  * speichert alle kommenden Fahrten des Stands (bis 7 Tage) in filesDir/trips.json (nach jedem Abruf),
@@ -89,6 +89,33 @@ object TripLive {
     internal fun dueAlerts(trips: List<Entry>, now: Long): List<Pair<Entry, Step>> =
         trips.flatMap { trip -> trip.steps.filter { it.alert && now >= it.at - ALERT && now < it.at + 60 }.map { trip to it } }
 
+    /** Ein Abschnitt des Fortschrittsbalkens; ride: Fahrt (farbig), sonst Fußweg oder Warten (grau). */
+    internal data class Part(val seconds: Int, val ride: Boolean)
+
+    /**
+     * Die Abschnitte des Balkens von Beginn bis Ende der Fahrt, zusammen so lang wie sie: die Etappen
+     * und dazwischen, davor und danach das Warten. Fortschritt und Haltepunkte zählen ab dem Beginn
+     * der Fahrt, und das Maximum des Balkens ist die Summe der Abschnitte — ohne die Wartezeiten war er
+     * zu früh voll (bis 30.12.2026). Etappen können über den Termin hinausreichen (TripParser.MAX_OFF);
+     * gezeichnet wird, was darin liegt.
+     */
+    internal fun bar(trip: Entry): List<Part> {
+        val out = mutableListOf<Part>()
+        var at = trip.start
+        for (s in trip.segments.sortedBy { it.start }) {
+            val from = maxOf(s.start, at)
+            val to = minOf(s.end, trip.end)
+            if (to <= from) continue
+            if (from > at) out += Part((from - at).toInt(), ride = false)
+            out += Part((to - from).toInt(), ride = !s.dotted)
+            at = to
+        }
+        val total = (trip.end - trip.start).toInt().coerceAtLeast(1)
+        if (out.isEmpty()) return listOf(Part(total, ride = true))
+        if (trip.end > at) out += Part((trip.end - at).toInt(), ride = false)
+        return out
+    }
+
     /** Zeigen, was gerade gilt, vibrieren, wenn fällig, und den nächsten Wecker stellen. */
     fun update(context: Context) {
         val now = Wall.now()
@@ -140,22 +167,19 @@ object TripLive {
             },
         )
         val step = step(trip, now)
-        val total = (trip.end - trip.start).toInt().coerceAtLeast(1)
+        val bar = bar(trip)
         val color = CalendarColors.marks[trip.mark]?.toInt() ?: Color.WHITE
         val style = NotificationCompat.ProgressStyle()
             .setStyledByProgress(true)
             .setProgressSegments(
-                trip.segments.filter { it.end > it.start }.map { s ->
-                    NotificationCompat.ProgressStyle.Segment((s.end - s.start).toInt())
-                        .setColor(if (s.dotted) Color.GRAY else color)
-                }.ifEmpty { listOf(NotificationCompat.ProgressStyle.Segment(total).setColor(color)) },
+                bar.map { NotificationCompat.ProgressStyle.Segment(it.seconds).setColor(if (it.ride) color else Color.GRAY) },
             )
             .setProgressPoints(
                 trip.segments.filter { !it.dotted }.flatMap { listOf(it.start, it.end) }.distinct()
                     .filter { it > trip.start && it < trip.end }
                     .map { NotificationCompat.ProgressStyle.Point((it - trip.start).toInt()).setColor(color) },
             )
-            .setProgress((now - trip.start).toInt().coerceIn(0, total))
+            .setProgress((now - trip.start).toInt().coerceIn(0, bar.sumOf { it.seconds }))
         val open = PendingIntent.getActivity(
             context, 0,
             Intent(context, context.clockConfig.activity).putExtra("view", 1).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),

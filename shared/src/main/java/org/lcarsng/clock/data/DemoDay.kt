@@ -38,19 +38,19 @@ object DemoDay {
 
     /**
      * Eine ausgedachte Fahrt wie die vom 24.11.2026, gestaucht (Debug-Builds, Intent demoTrip in Uhr
-     * und Handy): 1 Minute bis zur Abfahrt, Fußweg 1 Minute, Bus 3 Minuten (Vibration 1 Minute vor dem
-     * Aussteigen), Fußweg 1 Minute.
+     * und Handy): 1 Minute bis zum Beginn, Fußweg 1 Minute, Warten 1 Minute, Bus 3 Minuten (Vibration
+     * 1 Minute vor dem Aussteigen), Fußweg 1 Minute.
      */
     fun trip(now: Long): Entry {
         val t0 = now - now % 60 + 60
         val journey = Journey(
             legs = listOf(
                 Leg(t0, t0 + 60, "walk", from = "Home"),
-                Leg(t0 + 60, t0 + 240, "ride", "607", "Ramersdorf", "Bonn Hauptbahnhof (ZOB)", "C3"),
-                Leg(t0 + 240, t0 + 300, "walk", from = "Destination stop"),
+                Leg(t0 + 120, t0 + 300, "ride", "607", "Ramersdorf", "Bonn Hauptbahnhof (ZOB)", "C3"),
+                Leg(t0 + 300, t0 + 360, "walk", from = "Destination stop"),
             ),
             to = "Destination",
         )
-        return Entry(t0, t0 + 300, mark = "frame", title = "Home » Destination (Bus 607)", segments = Trips.segments(journey), steps = Trips.steps(journey))
+        return Entry(t0, t0 + 360, mark = "frame", title = "Home » Destination (Bus 607)", segments = Trips.segments(journey), steps = Trips.steps(journey))
     }
 }

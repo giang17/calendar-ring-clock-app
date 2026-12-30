@@ -3,9 +3,13 @@ package org.lcarsng.clock.trip
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.lcarsng.clock.face.Entry
+import org.lcarsng.clock.face.Segment
 import org.lcarsng.clock.face.Step
 
-/** Wann der Wecker einer Fahrt klingelt (TripLive.nextEvent). Zeiten als Wanduhrzeit in Sekunden. */
+/**
+ * Wann der Wecker einer Fahrt klingelt (TripLive.nextEvent) und der Balken des Live Updates
+ * (TripLive.bar). Zeiten als Wanduhrzeit in Sekunden.
+ */
 class TripLiveTest {
 
     /** Eine Fahrt um 10:00: Abfahrt 10:00, Aussteigen 10:20 mit Erinnerung, Ankunft 10:25. */
@@ -72,6 +76,40 @@ class TripLiveTest {
         // Danach bleibt die letzte Ankunft noch TAIL stehen.
         assertEquals("B", TripLive.shown(trips, t + 23 * 60)?.title)
         assertEquals(null, TripLive.shown(trips, t + 22 * 60 + TripLive.TAIL))
+    }
+
+    /** Eine Fahrt aus Etappen, Zeiten in Minuten ab 10:00; walk: Fußweg. */
+    private fun legs(from: Int, to: Int, vararg legs: Triple<Int, Int, Boolean>) = Entry(
+        t + from * 60, t + to * 60, title = "Fahrt",
+        segments = legs.map { (a, b, walk) -> Segment(t + a * 60, t + b * 60, walk) },
+    )
+
+    private fun part(minutes: Int, ride: Boolean) = TripLive.Part(minutes * 60, ride)
+
+    @Test
+    fun balkenZaehltDasWartenMit() {
+        // 5 min Fußweg, 15 min Warten, 10 min Bus: Beim Einsteigen (nach 20 min) sind es zwei Drittel.
+        val bar = TripLive.bar(legs(0, 30, Triple(0, 5, true), Triple(20, 30, false)))
+        assertEquals(listOf(part(5, false), part(15, false), part(10, true)), bar)
+        assertEquals(30 * 60, bar.sumOf { it.seconds })
+    }
+
+    @Test
+    fun balkenMitUmstieg() {
+        // Bus, 6 min Umsteigen, Bahn; der Termin beginnt 2 min vor dem Bus und endet 5 min nach der Bahn.
+        val bar = TripLive.bar(legs(0, 60, Triple(2, 20, false), Triple(26, 55, false)))
+        assertEquals(listOf(part(2, false), part(18, true), part(6, false), part(29, true), part(5, false)), bar)
+        assertEquals(60 * 60, bar.sumOf { it.seconds })
+    }
+
+    @Test
+    fun balkenBleibtImTermin() {
+        // Etappen reichen über den Termin hinaus und überschneiden sich: Die Summe bleibt die Dauer.
+        val bar = TripLive.bar(legs(0, 30, Triple(-10, 12, false), Triple(10, 20, true), Triple(20, 40, false)))
+        assertEquals(listOf(part(12, true), part(8, false), part(10, true)), bar)
+        // Ohne Etappen im Termin ein einziger Abschnitt, auch ohne Dauer nie leer (Segment verlangt > 0).
+        assertEquals(listOf(part(30, true)), TripLive.bar(legs(0, 30)))
+        assertEquals(listOf(TripLive.Part(1, true)), TripLive.bar(legs(0, 0, Triple(0, 5, false))))
     }
 
     @Test
