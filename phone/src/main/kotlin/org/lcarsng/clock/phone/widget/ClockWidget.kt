@@ -2,6 +2,9 @@ package org.lcarsng.clock.phone.widget
 
 import android.content.Context
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
@@ -45,6 +48,8 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import org.lcarsng.clock.calendar.CalendarColors
 import org.lcarsng.clock.data.ClockRepository
 import org.lcarsng.clock.data.ShowcaseDay
@@ -83,20 +88,32 @@ class ClockWidget : GlanceAppWidget() {
     // klein); die Stufen SMALL, WIDE, LARGE wählen die Anordnung.
     override val sizeMode = SizeMode.Exact
 
+    /**
+     * Nach dem Zeichnen hält Glance die Sitzung 45 Sekunden offen und ruft provideGlance in dieser Zeit
+     * nicht noch einmal auf. Termine, Uhrzeit und Farben liest darum erst der Inhalt, bei jedem redraw()
+     * neu; bis 30.12.2026 ging ein Neuzeichnen in dieser Zeit verloren.
+     */
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val showcase = BuildConfig.DEBUG && prefs.getBoolean(SHOWCASE, false)
-        val now = prefs.getString(NOW, null)?.takeIf { showcase }
-            ?.let { LocalDateTime.parse(it).toEpochSecond(ZoneOffset.UTC) } ?: Wall.now()
-        val entries = if (showcase) {
-            ShowcaseDay.of(now).first
-        } else {
-            val repository = ClockRepository.get(context)
-            repository.load()
-            repository.state.value.data?.entries ?: emptyList()
+        ClockRepository.get(context).load()
+        provideContent {
+            val count by redraws.collectAsState()
+            val shown = remember(count) { Shown.of(context) }
+            Content(shown.entries, shown.now, shown.colors)
         }
-        val colors = WidgetColors.of(context)
-        provideContent { Content(entries, now, colors) }
+    }
+
+    /** Was das Widget gerade zeigt: Termine, Uhrzeit (Wanduhrzeit) und Farben. */
+    private class Shown(val entries: List<Entry>, val now: Long, val colors: WidgetColors) {
+        companion object {
+            fun of(context: Context): Shown {
+                val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                val showcase = BuildConfig.DEBUG && prefs.getBoolean(SHOWCASE, false)
+                val now = prefs.getString(NOW, null)?.takeIf { showcase }
+                    ?.let { LocalDateTime.parse(it).toEpochSecond(ZoneOffset.UTC) } ?: Wall.now()
+                val entries = if (showcase) ShowcaseDay.of(now).first else ClockRepository.get(context).state.value.data?.entries.orEmpty()
+                return Shown(entries, now, WidgetColors.of(context))
+            }
+        }
     }
 
     companion object {
@@ -108,6 +125,16 @@ class ClockWidget : GlanceAppWidget() {
         private const val PREFS = "widget"
         private const val SHOWCASE = "showcase"
         private const val NOW = "now"
+
+        /** Zählt redraw(): Eine offene Sitzung zeichnet dann mit neuen Werten. */
+        private val redraws = MutableStateFlow(0)
+
+        /** Alle Widgets jetzt neu zeichnen (WidgetWorker, ThemeChangeWorker). */
+        suspend fun redraw(context: Context) {
+            redraws.update { it + 1 }
+            ClockWidget().updateAll(context)
+        }
+
         /** Nur Debug (MainActivity, Extra widget): der ausgedachte Tag statt des Kalenders. */
         fun setShowcase(context: Context, on: Boolean, now: String?) {
             context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
@@ -268,7 +295,7 @@ class ClockWidgetReceiver : GlanceAppWidgetReceiver() {
 /** Zeichnet alle Widgets neu (alle 15 Minuten und nach jedem Abruf). */
 class WidgetWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
-        ClockWidget().updateAll(applicationContext)
+        ClockWidget.redraw(applicationContext)
         // Widgets von vor dem 01.12.2026 haben den Auslöser für hell/dunkel noch nicht.
         ThemeChangeWorker.enqueue(applicationContext, ExistingWorkPolicy.KEEP)
         return Result.success()
@@ -290,7 +317,7 @@ class WidgetWorker(context: Context, params: WorkerParameters) : CoroutineWorker
  */
 class ThemeChangeWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
-        ClockWidget().updateAll(applicationContext)
+        ClockWidget.redraw(applicationContext)
         enqueue(applicationContext, ExistingWorkPolicy.APPEND_OR_REPLACE)
         return Result.success()
     }
