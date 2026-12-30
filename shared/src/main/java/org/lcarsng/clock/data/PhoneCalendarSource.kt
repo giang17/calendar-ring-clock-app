@@ -6,7 +6,9 @@ import android.content.ContentResolver
 import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Context
+import android.content.SharedPreferences
 import android.content.pm.PackageManager
+import android.database.Cursor
 import android.os.Bundle
 import android.provider.CalendarContract
 import kotlinx.coroutines.delay
@@ -21,8 +23,8 @@ import java.time.ZoneId
  * Was der User in der Handy-App eingestellt hat: die Kalender (PhoneCalendars.encode), dauerhaft
  * in SharedPreferences „calendars“.
  */
-class CalendarSettings(context: Context) {
-    private val prefs = context.applicationContext.getSharedPreferences("calendars", Context.MODE_PRIVATE)
+class CalendarSettings internal constructor(private val prefs: SharedPreferences) {
+    constructor(context: Context) : this(context.applicationContext.getSharedPreferences("calendars", Context.MODE_PRIVATE))
 
     init {
         // Bis Phase 4 (Plan …-handykalender.md) stand hier die Quelle (Handy oder Site).
@@ -32,7 +34,13 @@ class CalendarSettings(context: Context) {
     /** Gespeicherte Einstellungen je Kalender (Kennung des Systems). */
     fun stored(): Map<Long, CalendarChoice> = PhoneCalendars.decode(prefs.getString(CHOICES, null))
 
+    /**
+     * Speichern; eine leere Liste nie: Jeder Kalender des Geräts hat einen Eintrag, leer heißt also,
+     * dass gerade keiner zu sehen ist (Provider, Recht oder Konto fehlt) — nicht, dass der User seine
+     * Einstellungen verwirft (30.12.2026: ein ausgefallener Provider löschte Farben und Dienst).
+     */
     fun save(choices: List<CalendarChoice>) {
+        if (choices.isEmpty()) return
         val json = PhoneCalendars.encode(choices)
         if (json != prefs.getString(CHOICES, null)) prefs.edit().putString(CHOICES, json).apply()
     }
@@ -59,8 +67,15 @@ object PhoneCalendarSource {
         context.checkSelfPermission(Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED
 
     /**
+     * query() mit Zeilen, auch keinen; ein Fehler, wenn der Provider nicht antwortet (null). Der
+     * Aufrufer behält dann den alten Stand, statt „keine Termine“ zu speichern und an die Uhr zu geben.
+     */
+    internal fun answered(cursor: Cursor?): Cursor = cursor ?: error("Kalender-Provider antwortet nicht")
+
+    /**
      * Alle Kalender des Systems nach Konto und Name, mit VISIBLE und SYNC_EVENTS: ausgeblendete
-     * sind wählbar (Vorgabe aus), nicht abgeglichene zeigt die App nur mit Hinweis.
+     * sind wählbar (Vorgabe aus), nicht abgeglichene zeigt die App nur mit Hinweis. Scheitert, wenn
+     * der Provider nicht antwortet (answered()).
      */
     fun calendars(context: Context): List<DeviceCalendar> {
         if (!permitted(context)) return emptyList()
@@ -75,11 +90,13 @@ object PhoneCalendarSource {
             CalendarContract.Calendars.SYNC_EVENTS,
         )
         val list = mutableListOf<DeviceCalendar>()
-        context.contentResolver.query(
-            CalendarContract.Calendars.CONTENT_URI, projection,
-            null, null,
-            "${CalendarContract.Calendars.ACCOUNT_NAME}, ${CalendarContract.Calendars.CALENDAR_DISPLAY_NAME}",
-        )?.use { c ->
+        answered(
+            context.contentResolver.query(
+                CalendarContract.Calendars.CONTENT_URI, projection,
+                null, null,
+                "${CalendarContract.Calendars.ACCOUNT_NAME}, ${CalendarContract.Calendars.CALENDAR_DISPLAY_NAME}",
+            ),
+        ).use { c ->
             while (c.moveToNext()) {
                 list += DeviceCalendar(
                     id = c.getLong(0),
@@ -98,7 +115,8 @@ object PhoneCalendarSource {
 
     /**
      * Die Termine der eingeschalteten Kalender im Fenster der Uhr (gestern bis 7 Tage voraus) als
-     * Antwort wie /calendar/device/data; null, wenn kein Kalender eingeschaltet ist.
+     * Antwort wie /calendar/device/data; null, wenn kein Kalender eingeschaltet ist. Scheitert, wenn
+     * der Provider nicht antwortet (answered()).
      */
     fun read(context: Context, devices: List<DeviceCalendar>, choices: List<CalendarChoice>, now: Long, zone: ZoneId = ZoneId.systemDefault()): String? {
         val calendars = PhoneCalendars.sourceCalendars(devices, choices)
@@ -127,7 +145,7 @@ object PhoneCalendarSource {
         val selection = "${CalendarContract.Instances.CALENDAR_ID} IN ($ids) AND " +
             "(${CalendarContract.Instances.STATUS} IS NULL OR ${CalendarContract.Instances.STATUS} != ${CalendarContract.Events.STATUS_CANCELED})"
         val events = mutableListOf<RawEvent>()
-        context.contentResolver.query(uri, projection, selection, null, null)?.use { c ->
+        answered(context.contentResolver.query(uri, projection, selection, null, null)).use { c ->
             while (c.moveToNext()) {
                 val key = keyOf[c.getLong(1)] ?: continue
                 val allDay = c.getInt(4) == 1

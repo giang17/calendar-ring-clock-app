@@ -49,7 +49,7 @@ object WatchCalendarSource {
         data class Row(val id: Long, val calendar: Long, val begin: Long, val end: Long, val allDay: Boolean, val title: String, val location: String, val description: String)
         val rows = mutableListOf<Row>()
         val colors = linkedMapOf<Long, Int>()
-        context.contentResolver.query(uri, projection, null, null, null)?.use { c ->
+        PhoneCalendarSource.answered(context.contentResolver.query(uri, projection, null, null, null)).use { c ->
             while (c.moveToNext()) {
                 val calendar = c.getLong(1)
                 colors.putIfAbsent(calendar, c.getInt(8))

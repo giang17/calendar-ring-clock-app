@@ -156,12 +156,15 @@ internal fun SettingsScreen(
             choices = DemoCalendars.choices
             if (resumes <= 1) open = DemoCalendars.devices.getOrNull(openAt)?.id
         } else if (access.permitted) {
-            val (d, c) = withContext(Dispatchers.IO) {
-                val d = PhoneCalendarSource.calendars(context)
-                d to settings.choices(d)
+            val read = withContext(Dispatchers.IO) {
+                runCatching {
+                    val d = PhoneCalendarSource.calendars(context)
+                    d to settings.choices(d)
+                }.getOrNull()
             }
-            devices = d
-            choices = c
+            // Antwortet der Kalender des Systems nicht, bleibt stehen, was da ist.
+            devices = read?.first ?: devices ?: emptyList()
+            if (read != null) choices = read.second
         } else {
             devices = null
         }
@@ -175,7 +178,7 @@ internal fun SettingsScreen(
         scope.launch {
             val (list, next) = withContext(Dispatchers.IO) {
                 if (!PhoneCalendarSource.enableSync(context, d)) return@withContext null
-                val list = PhoneCalendarSource.calendars(context)
+                val list = runCatching { PhoneCalendarSource.calendars(context) }.getOrNull() ?: return@withContext null
                 list to settings.choices(list).map { if (it.id == d.id) it.copy(on = true) else it }.also(settings::save)
             } ?: return@launch
             devices = list
