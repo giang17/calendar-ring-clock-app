@@ -1,5 +1,3 @@
-# Calendar Ring Clock
-
 ![Calendar Ring Clock — your day as a ring on your wrist and your phone. “Nothing is ours, except time.” — Seneca](docs/screenshots/banner.png)
 
 <p>
